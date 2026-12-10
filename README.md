@@ -6,8 +6,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/thesharpninjas/Ninja.Sharp.OpenDb2/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/thesharpninjas/Ninja.Sharp.OpenDb2/actions/workflows/ci.yml/badge.svg?branch=main"></a>
-  <a href="https://github.com/thesharpninjas/Ninja.Sharp.OpenDb2/actions/workflows/codeql.yml"><img alt="CodeQL" src="https://github.com/thesharpninjas/Ninja.Sharp.OpenDb2/actions/workflows/codeql.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/thesharpninjas/Ninja.Sharp.OpenDb2/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/thesharpninjas/Ninja.Sharp.OpenDb2/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/thesharpninjas/Ninja.Sharp.OpenDb2/actions/workflows/github-code-scanning/codeql"><img alt="CodeQL" src="https://github.com/thesharpninjas/Ninja.Sharp.OpenDb2/actions/workflows/github-code-scanning/codeql/badge.svg"></a>
+  <a href="https://github.com/thesharpninjas/Ninja.Sharp.OpenDb2/actions/workflows/github-code-quality/codeql"><img alt="Code Quality" src="https://github.com/thesharpninjas/Ninja.Sharp.OpenDb2/actions/workflows/github-code-quality/codeql/badge.svg"></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/thesharpninjas/Ninja.Sharp.OpenDb2"><img alt="OpenSSF Scorecard" src="https://api.scorecard.dev/projects/github.com/thesharpninjas/Ninja.Sharp.OpenDb2/badge"></a>
   <a href="SECURITY.md"><img alt="Security policy" src="https://img.shields.io/badge/security-policy-brightgreen?logo=github"></a>
   <a href=".github/dependabot.yml"><img alt="Dependabot" src="https://img.shields.io/badge/dependabot-enabled-025E8C?logo=dependabot"></a>

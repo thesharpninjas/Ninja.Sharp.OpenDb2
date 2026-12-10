@@ -42,7 +42,7 @@ If such a vulnerability requires a change in this library (for example a depende
 
 ## Security practices
 
-- Every change is analyzed by [CodeQL](https://github.com/thesharpninjas/Ninja.Sharp.OpenDb2/actions/workflows/codeql.yml), and the repository is assessed weekly by [OpenSSF Scorecard](https://scorecard.dev/viewer/?uri=github.com/thesharpninjas/Ninja.Sharp.OpenDb2).
+- Every change is analyzed by [CodeQL](https://github.com/thesharpninjas/Ninja.Sharp.OpenDb2/actions/workflows/github-code-scanning/codeql) (GitHub default setup), and the repository is assessed weekly by [OpenSSF Scorecard](https://scorecard.dev/viewer/?uri=github.com/thesharpninjas/Ninja.Sharp.OpenDb2).
 - Dependabot monitors NuGet dependencies and GitHub Actions; actions are pinned to commit SHAs.
 - Workflows run with read-only permissions by default.
 

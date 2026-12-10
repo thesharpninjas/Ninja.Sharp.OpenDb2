@@ -12,7 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Package validation against the last published version (`dotnet pack` fails on breaking API changes).
 - Dedicated NuGet README, richer package metadata (title, description, tags).
 - Documentation: rewritten README (quick start, connection strings, unit testing, error handling, licensing notes), `CONTRIBUTING.md`, `SECURITY.md`, issue and pull request templates, project logo.
-- Repository tooling: CI on Windows and Linux (including the newest IBM driver), CodeQL analysis, OpenSSF Scorecard, Dependabot, central package management, shared build settings and `.editorconfig`.
+- Repository tooling: CI on Windows and Linux on every branch (including the newest IBM driver), OpenSSF Scorecard, Dependabot, central package management, shared build settings and `.editorconfig`.
 
 ### Changed
 - Target frameworks: `net10.0` (primary) and `net8.0`. .NET 9 applications use the `net8.0` build and .NET 11+ applications use the `net10.0` build.

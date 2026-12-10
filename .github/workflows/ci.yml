@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, develop]
+    branches: ["**"] # every branch, so feature branches get feedback before a pull request
   pull_request:
     branches: [main, develop]
   workflow_dispatch:

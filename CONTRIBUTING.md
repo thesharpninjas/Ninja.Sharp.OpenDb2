@@ -47,7 +47,7 @@ Every pull request runs:
 |---|---|
 | Build and tests on Windows and Linux, with coverage and API compatibility validation | [`ci.yml`](.github/workflows/ci.yml) |
 | Tests against the newest IBM Linux driver | [`ci.yml`](.github/workflows/ci.yml) |
-| CodeQL security and quality analysis | [`codeql.yml`](.github/workflows/codeql.yml) |
+| CodeQL security analysis and GitHub Code Quality | GitHub default setup (Settings, Code security) |
 
 OpenSSF Scorecard ([`scorecard.yml`](.github/workflows/scorecard.yml)) runs on `main` and weekly. Dependabot ([`dependabot.yml`](.github/dependabot.yml)) proposes dependency and GitHub Actions updates.
 
