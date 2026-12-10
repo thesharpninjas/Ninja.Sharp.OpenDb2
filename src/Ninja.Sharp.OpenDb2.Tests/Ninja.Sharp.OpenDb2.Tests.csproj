@@ -11,6 +11,8 @@
   <ItemGroup>
     <!-- Code coverage for Microsoft.Testing.Platform (see README, "Building and Testing"). -->
     <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
+    <!-- TRX test reports (the report-trx option used by CI). -->
+    <PackageReference Include="Microsoft.Testing.Extensions.TrxReport" />
     <!-- Pinned transitive dependency of the coverage extension (security fix). -->
     <PackageReference Include="System.Text.Json" />
     <!-- Kept for IDEs that still discover tests through VSTest (older Visual Studio, Rider). -->

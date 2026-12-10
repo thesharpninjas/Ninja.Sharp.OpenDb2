@@ -47,6 +47,7 @@
   <ItemGroup>
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
+    <PackageVersion Include="Microsoft.Testing.Extensions.TrxReport" Version="2.5.3" />
     <PackageVersion Include="Moq" Version="4.21.0" />
     <!-- Pinned: the coverage extension pulls System.Text.Json 10.0.10, affected by CVE-2026-128145 (fixed in 10.0.16). -->
     <PackageVersion Include="System.Text.Json" Version="10.0.16" />

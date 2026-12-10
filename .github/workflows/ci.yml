@@ -50,14 +50,14 @@ jobs:
         run: dotnet build src/Ninja.Sharp.OpenDb2.sln -c Release --no-restore
 
       - name: Test
-        run: dotnet test --solution src/Ninja.Sharp.OpenDb2.sln -c Release --no-build --coverage --coverage-output-format cobertura --report-trx
+        run: dotnet test --solution src/Ninja.Sharp.OpenDb2.sln -c Release --no-build --coverage --coverage-output-format cobertura --report-trx --results-directory "${{ github.workspace }}/artifacts/test-results"
 
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: test-results-${{ matrix.os }}
-          path: src/**/TestResults/**
+          path: artifacts/test-results/**
           if-no-files-found: ignore
 
       - name: Upload NuGet package
