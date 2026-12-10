@@ -8,21 +8,11 @@
 <p align="center">
   <a href="https://github.com/thesharpninjas/Ninja.Sharp.OpenDb2/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/thesharpninjas/Ninja.Sharp.OpenDb2/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://github.com/thesharpninjas/Ninja.Sharp.OpenDb2/actions/workflows/github-code-scanning/codeql"><img alt="CodeQL" src="https://github.com/thesharpninjas/Ninja.Sharp.OpenDb2/actions/workflows/github-code-scanning/codeql/badge.svg"></a>
-  <a href="https://github.com/thesharpninjas/Ninja.Sharp.OpenDb2/actions/workflows/github-code-quality/codeql"><img alt="Code Quality" src="https://github.com/thesharpninjas/Ninja.Sharp.OpenDb2/actions/workflows/github-code-quality/codeql/badge.svg"></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/thesharpninjas/Ninja.Sharp.OpenDb2"><img alt="OpenSSF Scorecard" src="https://api.scorecard.dev/projects/github.com/thesharpninjas/Ninja.Sharp.OpenDb2/badge"></a>
-  <a href="SECURITY.md"><img alt="Security policy" src="https://img.shields.io/badge/security-policy-brightgreen?logo=github"></a>
-  <a href=".github/dependabot.yml"><img alt="Dependabot" src="https://img.shields.io/badge/dependabot-enabled-025E8C?logo=dependabot"></a>
-  <br>
   <a href="https://www.nuget.org/packages/Ninja.Sharp.OpenDb2"><img alt="NuGet version" src="https://img.shields.io/nuget/v/Ninja.Sharp.OpenDb2?logo=nuget&label=NuGet"></a>
   <a href="https://www.nuget.org/packages/Ninja.Sharp.OpenDb2"><img alt="NuGet downloads" src="https://img.shields.io/nuget/dt/Ninja.Sharp.OpenDb2?logo=nuget&label=downloads"></a>
   <img alt=".NET 8 | 10" src="https://img.shields.io/badge/.NET-8%20%7C%2010-512BD4?logo=dotnet">
-  <img alt="Platforms: Windows | Linux" src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux-informational">
   <a href="LICENSE.txt"><img alt="License: MIT" src="https://img.shields.io/github/license/thesharpninjas/Ninja.Sharp.OpenDb2?color=yellow"></a>
-  <br>
-  <a href="https://github.com/thesharpninjas/Ninja.Sharp.OpenDb2/commits/main"><img alt="Last commit" src="https://img.shields.io/github/last-commit/thesharpninjas/Ninja.Sharp.OpenDb2"></a>
-  <a href="https://github.com/thesharpninjas/Ninja.Sharp.OpenDb2/issues"><img alt="Open issues" src="https://img.shields.io/github/issues/thesharpninjas/Ninja.Sharp.OpenDb2"></a>
-  <a href="https://github.com/thesharpninjas/Ninja.Sharp.OpenDb2/pulls"><img alt="Open pull requests" src="https://img.shields.io/github/issues-pr/thesharpninjas/Ninja.Sharp.OpenDb2"></a>
-  <a href="https://github.com/thesharpninjas/Ninja.Sharp.OpenDb2/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/thesharpninjas/Ninja.Sharp.OpenDb2?style=social"></a>
 </p>
 
 **Ninja.Sharp.OpenDb2** is a lightweight .NET library for IBM Db2.
