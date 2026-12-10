@@ -17,6 +17,7 @@ Prerequisites:
 - .NET 10 SDK (the feature band is pinned in [`global.json`](global.json)).
 - .NET 8 and .NET 9 runtimes, to run the tests on every target framework.
 - Windows or Linux. A Db2 server is **not** needed: the tests do not connect to a database.
+- On Linux, the Linux-only tests load the IBM native driver: install `libxml2` (Ubuntu 24.04 or Debian 12; Ubuntu 26.04 lacks `libxml2.so.2`) and run them with `LD_LIBRARY_PATH=src/Ninja.Sharp.OpenDb2.Tests/bin/Release/net10.0/clidriver/lib` (one folder per target framework).
 
 Build and test:
 

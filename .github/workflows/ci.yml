@@ -25,7 +25,9 @@ jobs:
       fail-fast: false
       matrix:
         # Windows runs the OleDb driver tests, Linux runs the IBM.Data.Db2 driver tests.
-        os: [windows-latest, ubuntu-latest]
+        # Linux is pinned to Ubuntu 24.04: every IBM CLI driver needs libxml2.so.2, which Ubuntu 26.04 no longer ships
+        # (it has libxml2.so.16 only), so ubuntu-latest cannot load libdb2.so.
+        os: [windows-latest, ubuntu-24.04]
     runs-on: ${{ matrix.os }}
 
     steps:
@@ -40,6 +42,10 @@ jobs:
           dotnet-version: |
             8.0.x
             9.0.x
+
+      - name: Install IBM driver prerequisites
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends libxml2
 
       - name: Restore
         run: dotnet restore src/Ninja.Sharp.OpenDb2.sln
@@ -76,8 +82,8 @@ jobs:
   # but applications with a Db2 Connect 12.1 license may upgrade the driver themselves.
   # This job checks that the library still builds and passes its tests against the newest driver.
   newest-ibm-driver:
-    name: Build & test (ubuntu-latest, newest IBM driver)
-    runs-on: ubuntu-latest
+    name: Build & test (ubuntu-24.04, newest IBM driver)
+    runs-on: ubuntu-24.04 # see the build-and-test job: the IBM driver needs libxml2.so.2
 
     env:
       # Newer IBM packages target net10.0 only, so only that target framework is overridden.
@@ -92,6 +98,9 @@ jobs:
           dotnet-version: |
             8.0.x
             9.0.x
+
+      - name: Install IBM driver prerequisites
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends libxml2
 
       - name: Restore
         run: dotnet restore src/Ninja.Sharp.OpenDb2.sln $IBM_DRIVER

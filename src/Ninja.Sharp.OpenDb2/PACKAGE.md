@@ -47,7 +47,7 @@ public sealed class CustomerRepository(IDb2Connection connection)
 ## Requirements
 
 - **Windows:** the IBM OLE DB provider (`IBMDADB2`) must be installed on the machine.
-- **Linux:** nothing else; the IBM CLI driver ships with the `Net.IBM.Data.Db2-lnx` dependency.
+- **Linux:** the IBM CLI driver ships with the `Net.IBM.Data.Db2-lnx` dependency. Install `libxml2` (`libxml2.so.2`, not included in the .NET container images) and add the `clidriver/lib` output folder to `LD_LIBRARY_PATH`. Ubuntu 26.04 is not supported by the IBM driver yet.
 - **macOS** is not supported.
 
 **Db2 Connect licensing (Linux).** By default the package uses `Net.IBM.Data.Db2-lnx` 8.0.0.200 (Db2 11.5 client). Newer IBM drivers (8.0.0.400 and later) ship the Db2 12.1 client and fail with `SQL1598N` unless a Db2 Connect 12.1 license is active. If you have one, reference a newer driver directly in your application. [Details](https://github.com/thesharpninjas/Ninja.Sharp.OpenDb2#ibm-driver-version-and-db2-connect-licensing)

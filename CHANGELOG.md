@@ -32,6 +32,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `Net.IBM.Data.Db2-lnx` stays at 8.0.0.200 (Db2 11.5 client) as a minimum on every target framework, as in 1.3.2: newer drivers ship the Db2 12.1 client and fail with SQL1598N unless a Db2 Connect 12.1 license is active. Applications with that license can reference a newer driver directly; see the README.
 
 ### Fixed
+- Linux requirements documented: the IBM driver needs `libxml2.so.2` (missing from the .NET container images and from Ubuntu 26.04) and `LD_LIBRARY_PATH` pointing to `clidriver/lib`. CI pins Ubuntu 24.04 and installs `libxml2`.
 - `Open` on a connection that is already open no longer throws `InvalidOperationException`: it does nothing, so several services can share the scoped connection and each call `Open`. A broken connection is closed and reopened.
 - `AddDb2Services` on macOS now fails at startup with `NotSupportedException`: the package ships only the Linux IBM driver, so macOS never worked.
 - Resolving a connection on an unsupported OS throws `PlatformNotSupportedException` with a clear message.

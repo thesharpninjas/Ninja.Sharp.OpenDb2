@@ -53,15 +53,19 @@ It puts the native ADO.NET drivers (OleDb on Windows, IBM.Data.Db2 on Linux) beh
 |---|---|---|
 | .NET | 8 or later | 8 or later |
 | Driver | `System.Data.OleDb` (included) | `Net.IBM.Data.Db2-lnx` (included) |
-| Machine prerequisites | IBM OLE DB provider (`IBMDADB2`), installed with the IBM Data Server Driver or Client, matching the bitness of your process | The IBM CLI driver ships inside the NuGet package and is copied to `clidriver/` in the output folder; add `clidriver/lib` to `LD_LIBRARY_PATH` (see below) |
+| Machine prerequisites | IBM OLE DB provider (`IBMDADB2`), installed with the IBM Data Server Driver or Client, matching the bitness of your process | The IBM CLI driver ships inside the NuGet package and is copied to `clidriver/` in the output folder. Add `clidriver/lib` to `LD_LIBRARY_PATH` and install `libxml2` (see below) |
 
 The package targets **.NET 10** (LTS) and **.NET 8** (LTS). .NET 9 applications use the .NET 8 build; .NET 11 and later use the .NET 10 build.
 
-On Linux, the IBM driver loads `libdb2.so` from that folder. If it cannot find it (`DllNotFoundException: libdb2.so`), set the variable before starting the application, for example in a Dockerfile:
+On Linux, the IBM driver loads `libdb2.so` from that folder, and `libdb2.so` needs the system library `libxml2.so.2`. The official .NET container images do not include it. Without either one, creating a connection fails with `DllNotFoundException: libdb2.so` (the message lists the missing file). For example, in a Dockerfile based on a Debian or Ubuntu .NET image:
 
 ```dockerfile
+RUN apt-get update && apt-get install -y --no-install-recommends libxml2 && rm -rf /var/lib/apt/lists/*
 ENV LD_LIBRARY_PATH=/app/clidriver/lib
 ```
+
+> [!WARNING]
+> **Ubuntu 26.04 is not supported by the IBM driver yet.** It ships only `libxml2.so.16`, while every IBM CLI driver, including the newest one, links to `libxml2.so.2`. Use Ubuntu 24.04, Debian 12 or another distribution that provides `libxml2.so.2`.
 
 > [!IMPORTANT]
 > **macOS is not supported.** The package ships only the Linux IBM driver. `AddDb2Services` throws `NotSupportedException` on macOS, so the problem shows up at startup rather than on the first query.
