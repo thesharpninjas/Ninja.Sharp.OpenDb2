@@ -17,6 +17,9 @@ namespace Ninja.Sharp.OpenDb2.Tests
     public class ServiceRegistrationTests
     {
         private const string TestConnectionString = "Provider=IBMDADB2;Database=TESTDB;Hostname=localhost;Port=50000;";
+
+        // IBM.Data.Db2 validates the format when the connection is created, so Linux resolution tests need its own syntax.
+        private const string LinuxConnectionString = "Server=localhost:50000;Database=TESTDB;";
         private readonly IConfiguration _configuration = new Mock<IConfiguration>().Object;
 
         private static IEnvironmentDetector Detector(OSPlatform platform)
@@ -200,6 +203,78 @@ namespace Ninja.Sharp.OpenDb2.Tests
                 new ServiceCollection().AddLnxDb2Services(connectionString!, _configuration));
         }
 
+        // ---- Configuration-based registration --------------------------------------------
+
+        private static IConfiguration Configuration(params (string Name, string? Value)[] connectionStrings)
+            => new ConfigurationBuilder()
+                .AddInMemoryCollection(connectionStrings.Select(cs => new KeyValuePair<string, string?>($"ConnectionStrings:{cs.Name}", cs.Value)))
+                .Build();
+
+        private static string? RegisteredConnectionString<TService>(IServiceCollection services)
+            where TService : class
+        {
+            // The factory captures the connection string: resolve it on the right OS and read it back.
+            using var provider = services.BuildServiceProvider();
+            using var scope = provider.CreateScope();
+            var connection = (IDb2Connection)scope.ServiceProvider.GetRequiredService<TService>();
+            return connection.GetDbConnection().ConnectionString;
+        }
+
+        [WindowsOnlyFact]
+        public void AddDb2Services_From_Configuration_Should_Use_Default_Connection_String_Name()
+        {
+            var services = new ServiceCollection().AddDb2Services(Configuration(("Db2", TestConnectionString)));
+
+            AssertScopedFactory<IWinDb2Connection>(services);
+            Assert.Equal(TestConnectionString, RegisteredConnectionString<IWinDb2Connection>(services));
+        }
+
+        [WindowsOnlyFact]
+        public void AddWinDb2Services_From_Configuration_Should_Use_Named_Connection_String()
+        {
+            const string reporting = "Provider=IBMDADB2;Database=REPORTS;";
+            var configuration = Configuration(("Db2", TestConnectionString), ("Reporting", reporting));
+
+            var services = new ServiceCollection().AddWinDb2Services(configuration, "Reporting");
+
+            Assert.Equal(reporting, RegisteredConnectionString<IWinDb2Connection>(services));
+        }
+
+        [Fact]
+        public void Configuration_Overloads_Should_Register_Without_Resolving()
+        {
+            var configuration = Configuration(("Db2", TestConnectionString));
+
+            AssertScopedFactory<IWinDb2Connection>(new ServiceCollection().AddWinDb2Services(configuration));
+            AssertScopedFactory<ILnxDb2Connection>(new ServiceCollection().AddLnxDb2Services(configuration));
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("   ")]
+        public void Configuration_Overloads_Should_Throw_InvalidOperationException_When_Connection_String_Is_Missing_Or_Empty(string? value)
+        {
+            var configuration = value is null ? Configuration() : Configuration(("Db2", value));
+
+            var exception = Assert.Throws<InvalidOperationException>(() => new ServiceCollection().AddDb2Services(configuration));
+            Assert.Contains("ConnectionStrings:Db2", exception.Message, StringComparison.Ordinal);
+            Assert.Throws<InvalidOperationException>(() => new ServiceCollection().AddWinDb2Services(configuration));
+            Assert.Throws<InvalidOperationException>(() => new ServiceCollection().AddLnxDb2Services(configuration));
+        }
+
+        [Fact]
+        public void Configuration_Overloads_Should_Validate_Arguments()
+        {
+            var configuration = Configuration(("Db2", TestConnectionString));
+
+            Assert.Throws<ArgumentNullException>(() => ((IServiceCollection)null!).AddDb2Services(configuration));
+            Assert.Throws<ArgumentNullException>(() => new ServiceCollection().AddDb2Services((IConfiguration)null!));
+            Assert.Throws<ArgumentNullException>(() => new ServiceCollection().AddWinDb2Services((IConfiguration)null!));
+            Assert.Throws<ArgumentNullException>(() => new ServiceCollection().AddLnxDb2Services((IConfiguration)null!));
+            Assert.ThrowsAny<ArgumentException>(() => new ServiceCollection().AddDb2Services(configuration, " "));
+        }
+
         // ---- Resolution ------------------------------------------------------------------
 
         [WindowsOnlyFact]
@@ -255,6 +330,21 @@ namespace Ninja.Sharp.OpenDb2.Tests
 
             Assert.Throws<PlatformNotSupportedException>(() =>
                 scope.ServiceProvider.GetRequiredService<IWinDb2Connection>());
+        }
+
+        [LinuxOnlyFact]
+        public void Resolved_IDb2Connection_Should_Be_Same_Instance_As_ILnxDb2Connection_Within_Scope()
+        {
+            using var provider = new ServiceCollection()
+                .AddDb2Services(Configuration(("Db2", LinuxConnectionString)))
+                .BuildServiceProvider();
+
+            using var scope1 = provider.CreateScope();
+            using var scope2 = provider.CreateScope();
+            var lnxConnection = scope1.ServiceProvider.GetRequiredService<ILnxDb2Connection>();
+
+            Assert.Same(lnxConnection, scope1.ServiceProvider.GetRequiredService<IDb2Connection>());
+            Assert.NotSame(lnxConnection, scope2.ServiceProvider.GetRequiredService<IDb2Connection>());
         }
     }
 }

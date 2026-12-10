@@ -132,6 +132,79 @@ namespace OpenDb2.Services
             return services;
         }
 
+        /// <summary>
+        /// The connection string name used by the configuration-based registration methods when none is specified:
+        /// <c>ConnectionStrings:Db2</c>.
+        /// </summary>
+        public const string DefaultConnectionStringName = "Db2";
+
+        /// <summary>
+        /// Registers the appropriate DB2 connection for the current operating system, reading the connection string
+        /// from the <c>ConnectionStrings</c> section of the configuration.
+        /// </summary>
+        /// <param name="services">The <see cref="IServiceCollection"/> to add the service to.</param>
+        /// <param name="configuration">The application configuration.</param>
+        /// <param name="connectionStringName">The name of the connection string; defaults to <see cref="DefaultConnectionStringName"/>.</param>
+        /// <returns>The same <see cref="IServiceCollection"/> instance for chaining.</returns>
+        /// <remarks>
+        /// The connection string is read once, at registration time, so a missing value is reported at startup.
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="services"/> or <paramref name="configuration"/> is <see langword="null"/>.</exception>
+        /// <exception cref="ArgumentException">Thrown when <paramref name="connectionStringName"/> is null, empty, or whitespace.</exception>
+        /// <exception cref="InvalidOperationException">Thrown when the connection string is missing or empty.</exception>
+        /// <exception cref="NotSupportedException">Thrown when the current OS platform is not supported (including macOS).</exception>
+        public static IServiceCollection AddDb2Services(this IServiceCollection services, IConfiguration configuration, string connectionStringName = DefaultConnectionStringName)
+        {
+            ArgumentNullException.ThrowIfNull(services);
+            return AddDb2Services(services, GetConnectionString(configuration, connectionStringName), configuration);
+        }
+
+        /// <summary>
+        /// Registers <see cref="IWinDb2Connection"/> (and <see cref="IDb2Connection"/>) for Windows, reading the connection string
+        /// from the <c>ConnectionStrings</c> section of the configuration.
+        /// </summary>
+        /// <param name="services">The <see cref="IServiceCollection"/> to add the service to.</param>
+        /// <param name="configuration">The application configuration.</param>
+        /// <param name="connectionStringName">The name of the connection string; defaults to <see cref="DefaultConnectionStringName"/>.</param>
+        /// <returns>The same <see cref="IServiceCollection"/> instance for chaining.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="services"/> or <paramref name="configuration"/> is <see langword="null"/>.</exception>
+        /// <exception cref="ArgumentException">Thrown when <paramref name="connectionStringName"/> is null, empty, or whitespace.</exception>
+        /// <exception cref="InvalidOperationException">Thrown when the connection string is missing or empty.</exception>
+        public static IServiceCollection AddWinDb2Services(this IServiceCollection services, IConfiguration configuration, string connectionStringName = DefaultConnectionStringName)
+        {
+            ArgumentNullException.ThrowIfNull(services);
+            return AddWinDb2Services(services, GetConnectionString(configuration, connectionStringName), configuration);
+        }
+
+        /// <summary>
+        /// Registers <see cref="ILnxDb2Connection"/> (and <see cref="IDb2Connection"/>) for Linux, reading the connection string
+        /// from the <c>ConnectionStrings</c> section of the configuration.
+        /// </summary>
+        /// <param name="services">The <see cref="IServiceCollection"/> to add the service to.</param>
+        /// <param name="configuration">The application configuration.</param>
+        /// <param name="connectionStringName">The name of the connection string; defaults to <see cref="DefaultConnectionStringName"/>.</param>
+        /// <returns>The same <see cref="IServiceCollection"/> instance for chaining.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="services"/> or <paramref name="configuration"/> is <see langword="null"/>.</exception>
+        /// <exception cref="ArgumentException">Thrown when <paramref name="connectionStringName"/> is null, empty, or whitespace.</exception>
+        /// <exception cref="InvalidOperationException">Thrown when the connection string is missing or empty.</exception>
+        public static IServiceCollection AddLnxDb2Services(this IServiceCollection services, IConfiguration configuration, string connectionStringName = DefaultConnectionStringName)
+        {
+            ArgumentNullException.ThrowIfNull(services);
+            return AddLnxDb2Services(services, GetConnectionString(configuration, connectionStringName), configuration);
+        }
+
+        private static string GetConnectionString(IConfiguration configuration, string connectionStringName)
+        {
+            ArgumentNullException.ThrowIfNull(configuration);
+            ArgumentException.ThrowIfNullOrWhiteSpace(connectionStringName);
+
+            var connectionString = configuration.GetConnectionString(connectionStringName);
+
+            return string.IsNullOrWhiteSpace(connectionString)
+                ? throw new InvalidOperationException($"Connection string '{connectionStringName}' was not found or is empty (configuration key 'ConnectionStrings:{connectionStringName}').")
+                : connectionString;
+        }
+
         private static WinDb2Connection CreateWinConnection(string connectionString)
         {
             if (!OperatingSystem.IsWindows())

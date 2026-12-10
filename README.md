@@ -39,7 +39,9 @@ It puts the native ADO.NET drivers (OleDb on Windows, IBM.Data.Db2 on Linux) beh
 
 - **One API on Windows and Linux.** `IDb2Connection`, `IDb2Command` and `IDb2Transaction` hide the provider differences; the right driver is picked at startup.
 - **Cross-platform data types.** The `Db2Type` enum is mapped to the native OleDb or IBM.Data.Db2 type at runtime, with no `#if` or OS checks in your code.
-- **Dependency injection first.** One call registers a scoped connection in `IServiceCollection`.
+- **Dependency injection first.** One call registers a scoped connection in `IServiceCollection`, reading the connection string from configuration.
+- **Complete command API.** Non-query, reader, scalar (`ExecuteScalar<T>`), data adapters, output parameters, command timeouts and transaction isolation levels.
+- **Works with Dapper.** `GetDbConnection()` exposes the underlying ADO.NET connection.
 - **Testable by design.** Every abstraction is an interface, easy to mock with Moq or any other library.
 - **Fails fast.** Unsupported platforms and invalid arguments are reported at startup with clear exceptions.
 - **Production-ready package.** Nullable annotations, XML documentation, SourceLink, a symbols package, and API compatibility checks on every build.
@@ -50,9 +52,15 @@ It puts the native ADO.NET drivers (OleDb on Windows, IBM.Data.Db2 on Linux) beh
 |---|---|---|
 | .NET | 8 or later | 8 or later |
 | Driver | `System.Data.OleDb` (included) | `Net.IBM.Data.Db2-lnx` (included) |
-| Machine prerequisites | IBM OLE DB provider (`IBMDADB2`), installed with the IBM Data Server Driver or Client, matching the bitness of your process | None: the IBM CLI driver ships inside the NuGet package |
+| Machine prerequisites | IBM OLE DB provider (`IBMDADB2`), installed with the IBM Data Server Driver or Client, matching the bitness of your process | The IBM CLI driver ships inside the NuGet package and is copied to `clidriver/` in the output folder; add `clidriver/lib` to `LD_LIBRARY_PATH` (see below) |
 
 The package targets **.NET 10** (LTS) and **.NET 8** (LTS). .NET 9 applications use the .NET 8 build; .NET 11 and later use the .NET 10 build.
+
+On Linux, the IBM driver loads `libdb2.so` from that folder. If it cannot find it (`DllNotFoundException: libdb2.so`), set the variable before starting the application, for example in a Dockerfile:
+
+```dockerfile
+ENV LD_LIBRARY_PATH=/app/clidriver/lib
+```
 
 > [!IMPORTANT]
 > **macOS is not supported.** The package ships only the Linux IBM driver. `AddDb2Services` throws `NotSupportedException` on macOS, so the problem shows up at startup rather than on the first query.
@@ -65,15 +73,25 @@ dotnet add package Ninja.Sharp.OpenDb2
 
 ## Quick start
 
-**1. Register the connection** (for example in `Program.cs`). The OS is detected automatically:
+**1. Add the connection string** to `appsettings.json` (or to user secrets / environment variables):
+
+```json
+{
+  "ConnectionStrings": {
+    "Db2": "Server=db2.example.com:50000;Database=SAMPLE;UID=app_user;PWD=<secret>;"
+  }
+}
+```
+
+**2. Register the connection** in `Program.cs`. The OS is detected automatically:
 
 ```csharp
 using OpenDb2.Services;
 
-builder.Services.AddDb2Services(builder.Configuration.GetConnectionString("Db2")!);
+builder.Services.AddDb2Services(builder.Configuration); // reads ConnectionStrings:Db2
 ```
 
-**2. Inject `IDb2Connection` and use it:**
+**3. Inject `IDb2Connection` and use it:**
 
 ```csharp
 using System.Data;
@@ -90,8 +108,7 @@ public sealed class CustomerRepository(IDb2Connection connection)
             "SELECT NAME FROM CUSTOMERS WHERE ID = ?", CommandType.Text);
         cmd.AddParam("ID", Db2Type.Integer, id);
 
-        await using var reader = await cmd.ExecuteReader(cancellationToken);
-        return await reader.ReadAsync(cancellationToken) ? reader.GetString(0) : null;
+        return await cmd.ExecuteScalar<string>(cancellationToken);
     }
 }
 ```
@@ -122,13 +139,21 @@ If the same application is deployed on both systems, keep one connection string 
 
 | Method | Registers | Use when |
 |---|---|---|
-| `AddDb2Services(connectionString)` | `IWinDb2Connection` on Windows, `ILnxDb2Connection` on Linux, plus `IDb2Connection` | The application runs on more than one OS (recommended) |
-| `AddWinDb2Services(connectionString)` | `IWinDb2Connection` and `IDb2Connection` | The application runs only on Windows |
-| `AddLnxDb2Services(connectionString)` | `ILnxDb2Connection` and `IDb2Connection` | The application runs only on Linux |
+| `AddDb2Services(...)` | `IWinDb2Connection` on Windows, `ILnxDb2Connection` on Linux, plus `IDb2Connection` | The application runs on more than one OS (recommended) |
+| `AddWinDb2Services(...)` | `IWinDb2Connection` and `IDb2Connection` | The application runs only on Windows |
+| `AddLnxDb2Services(...)` | `ILnxDb2Connection` and `IDb2Connection` | The application runs only on Linux |
 
+Each method accepts either the configuration or the connection string itself:
+
+```csharp
+services.AddDb2Services(configuration);              // ConnectionStrings:Db2
+services.AddDb2Services(configuration, "Reporting"); // ConnectionStrings:Reporting
+services.AddDb2Services(connectionString);           // explicit value
+```
+
+- The connection string is read once, at startup: a missing or empty value throws `InvalidOperationException` immediately.
 - The connection is **scoped**: each DI scope (typically one HTTP request) gets its own instance, and `IDb2Connection` resolves to the same instance as the platform interface.
 - Registrations are idempotent: calling a method twice does not add duplicates.
-- The optional `IConfiguration` argument is reserved for future use and can be omitted.
 
 ### Stored procedure with output parameter
 
@@ -148,6 +173,17 @@ public async Task<string?> UpdateCustomer(string code, decimal amount, Cancellat
     return cmd.ReadParam("RESULT") as string;
 }
 ```
+
+### Reading a single value
+
+`ExecuteScalar<T>` returns the first column of the first row, converted to `T`. Use a nullable type when the value can be `NULL`:
+
+```csharp
+var count = await cmd.ExecuteScalar<int>(cancellationToken);          // COUNT(*) is BIGINT in Db2: converted to int
+var lastLogin = await cmd.ExecuteScalar<DateTime?>(cancellationToken); // null for SQL NULL or no rows
+```
+
+The untyped `ExecuteScalar()` returns the raw value (`DBNull.Value` for SQL `NULL`, `null` when there are no rows).
 
 ### Reading rows
 
@@ -175,6 +211,7 @@ public async Task<List<string>> GetCustomerNames(CancellationToken cancellationT
 
 Pass the transaction to `CreateCommand` so the command takes part in it, then commit or roll back explicitly.
 A transaction that is disposed without being committed is rolled back.
+To choose the isolation level, pass it to `BeginTransaction`, for example `connection.BeginTransaction(IsolationLevel.ReadCommitted)`.
 
 ```csharp
 public async Task<DataTable> LoadAndMarkOrders(CancellationToken cancellationToken = default)
@@ -208,6 +245,28 @@ public async Task<DataTable> LoadAndMarkOrders(CancellationToken cancellationTok
     }
 }
 ```
+
+### Command timeout
+
+Commands time out after 30 seconds by default. Change it per command, in seconds (`0` means no limit):
+
+```csharp
+using var cmd = connection.CreateCommand("MYSCHEMA.MONTHLY_REPORT", CommandType.StoredProcedure);
+cmd.SetCommandTimeout(300);
+```
+
+### Using Dapper or other ADO.NET libraries
+
+`GetDbConnection()` returns the underlying `DbConnection` (`OleDbConnection` or `DB2Connection`). The `IDb2Connection` still owns it: open it through `Open`, and do not dispose it.
+
+```csharp
+await connection.Open(cancellationToken);
+
+var customers = await connection.GetDbConnection()
+    .QueryAsync<Customer>("SELECT ID, NAME FROM CUSTOMERS WHERE CITY = ?city?", new { city });
+```
+
+Use Dapper's `?name?` placeholders: they become positional `?` markers, which both drivers support. For a transaction, pass `(DbTransaction)transaction.Transaction` to Dapper.
 
 ### Platform-specific APIs
 
@@ -250,7 +309,7 @@ The Linux API is identical, with `ILnxDb2Connection`, `ILnxDb2Command` and `LnxD
 > [!NOTE]
 > **Parameter order on Windows.** OleDb binds parameters **by position**, not by name. Add them in the same order as the `?` placeholders in the SQL text, or as the arguments of the stored procedure. Names are still used by `ReadParam`.
 
-The precision/scale overload is an extension method in `OpenDb2.Interfaces`. It works with the built-in drivers, which implement `IDb2PrecisionCommand`; a custom `IDb2Command` that does not implement it throws `NotSupportedException`.
+`AddParam` with precision and scale, `ExecuteScalar`, `SetCommandTimeout`, `BeginTransaction(IsolationLevel)` and `GetDbConnection` are extension methods in `OpenDb2.Interfaces`. They rely on optional interfaces (`IDb2PrecisionCommand`, `IDb2ExtendedCommand`, `IDb2ExtendedConnection`) implemented by both built-in drivers, so that custom implementations of `IDb2Command` and `IDb2Connection` written for earlier versions keep compiling; on those, the extension methods throw `NotSupportedException`.
 
 ### Type mapping
 
@@ -276,6 +335,10 @@ The precision/scale overload is an extension method in `OpenDb2.Interfaces`. It 
 | `Blob` | `LongVarBinary` | `Blob` |
 | `Xml` | `LongVarWChar` | `Xml` |
 | `Boolean` | `Boolean` | `Boolean` |
+| `Graphic` | `WChar` | `Graphic` |
+| `VarGraphic` | `VarWChar` | `VarGraphic` |
+| `LongVarGraphic` | `LongVarWChar` | `LongVarGraphic` |
+| `DbClob` | `LongVarWChar` | `DbClob` |
 
 ## Connection lifetime
 
@@ -297,6 +360,11 @@ command.Setup(c => c.ExecuteNonQuery(It.IsAny<CancellationToken>())).ReturnsAsyn
 command.Setup(c => c.ReadParam("RESULT")).Returns("OK");
 command.As<IDb2PrecisionCommand>(); // needed only if the code uses the precision/scale overload
 
+// Code that uses ExecuteScalar or SetCommandTimeout: set up the optional interface
+command.As<IDb2ExtendedCommand>()
+    .Setup(c => c.ExecuteScalar(It.IsAny<CancellationToken>()))
+    .ReturnsAsync(42);
+
 var connection = new Mock<IDb2Connection>();
 connection
     .Setup(c => c.CreateCommand("MYSCHEMA.UPDATE_CUSTOMER", CommandType.StoredProcedure))
@@ -312,11 +380,12 @@ command.Verify(c => c.AddParam("CODE", Db2Type.VarChar, 10, "C001"));
 
 | Exception | When |
 |---|---|
-| `NotSupportedException` | `AddDb2Services` on macOS or another unsupported OS; precision/scale overload on a custom command without `IDb2PrecisionCommand` |
+| `NotSupportedException` | `AddDb2Services` on macOS or another unsupported OS; an extension method used on a custom implementation without the optional interface it needs |
 | `PlatformNotSupportedException` | Resolving `IWinDb2Connection` on Linux, or `ILnxDb2Connection` on Windows |
-| `ArgumentNullException` / `ArgumentException` | `null` service collection, blank connection string, `null` transaction, or a transaction created by the other driver |
-| `InvalidOperationException` | A transaction that belongs to another connection, or that was already committed or rolled back |
+| `ArgumentNullException` / `ArgumentException` | `null` service collection or configuration, blank connection string, `null` transaction, or a transaction created by the other driver; `ArgumentOutOfRangeException` for a negative command timeout |
+| `InvalidOperationException` | Connection string missing from configuration (at startup); a transaction that belongs to another connection, or that was already committed or rolled back |
 | `ObjectDisposedException` | Using a connection, command or transaction after it has been disposed |
+| `InvalidCastException` / `FormatException` / `OverflowException` | `ExecuteScalar<T>` cannot convert the value to `T` |
 | `OleDbException` / `DB2Exception` | Errors reported by Db2 or the driver (SQL errors, network, authentication, licensing) |
 
 ## IBM driver version and Db2 Connect licensing

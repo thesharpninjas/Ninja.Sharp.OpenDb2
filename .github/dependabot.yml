@@ -16,7 +16,7 @@ updates:
         update-types: [version-update:semver-major]
     groups:
       test-tooling:
-        patterns: ["Microsoft.NET.Test.Sdk", "Microsoft.Testing.*", "Moq", "xunit*"]
+        patterns: ["Microsoft.Testing.*", "Moq", "xunit*"]
 
   - package-ecosystem: github-actions
     directory: /

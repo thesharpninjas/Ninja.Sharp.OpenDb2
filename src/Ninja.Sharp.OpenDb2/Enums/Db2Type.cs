@@ -28,6 +28,20 @@ namespace OpenDb2.Enums
         Clob,
         Blob,
         Xml,
-        Boolean
+        Boolean,
+
+        // Added in 1.4.0: keep new members at the end so existing numeric values do not change.
+
+        /// <summary>Fixed-length double-byte character string (GRAPHIC).</summary>
+        Graphic,
+
+        /// <summary>Variable-length double-byte character string (VARGRAPHIC).</summary>
+        VarGraphic,
+
+        /// <summary>Long variable-length double-byte character string (LONG VARGRAPHIC).</summary>
+        LongVarGraphic,
+
+        /// <summary>Double-byte character large object (DBCLOB).</summary>
+        DbClob
     }
 }

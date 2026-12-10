@@ -176,7 +176,46 @@ namespace Ninja.Sharp.OpenDb2.Tests
 
             Assert.Throws<ObjectDisposedException>(() => connection.CreateCommand("QUERY", CommandType.Text));
             Assert.Throws<ObjectDisposedException>(() => connection.BeginTransaction());
+            Assert.Throws<ObjectDisposedException>(() => connection.BeginTransaction(IsolationLevel.ReadCommitted));
             await Assert.ThrowsAsync<ObjectDisposedException>(() => connection.Open(TestContext.Current.CancellationToken));
+        }
+
+        // ---- 1.4.0 capabilities ----------------------------------------------------------
+
+        [WindowsOnlyFact]
+        public void CommandTimeout_Should_Be_Applied_To_Provider_Command()
+        {
+            using var oleDbCommand = new OleDbCommand();
+            using IDb2Command command = new WinDb2Command(oleDbCommand);
+
+            command.SetCommandTimeout(120);
+
+            Assert.Equal(120, oleDbCommand.CommandTimeout);
+            Assert.Equal(120, command.GetCommandTimeout());
+        }
+
+        [WindowsOnlyFact]
+        public void GetDbConnection_Should_Return_The_OleDbConnection()
+        {
+            using IDb2Connection connection = new WinDb2Connection(TestConnectionString);
+
+            var dbConnection = Assert.IsType<OleDbConnection>(connection.GetDbConnection());
+            Assert.Equal(TestConnectionString, dbConnection.ConnectionString);
+        }
+
+        [WindowsOnlyFact]
+        public void AddParam_With_Graphic_Types_Should_Map_To_Unicode_OleDbTypes()
+        {
+            using var oleDbCommand = new OleDbCommand();
+            using var command = new WinDb2Command(oleDbCommand);
+
+            command.AddParam("P1", Db2Type.Graphic, "x");
+            command.AddParam("P2", Db2Type.VarGraphic, "x");
+            command.AddParam("P3", Db2Type.DbClob, "x");
+
+            Assert.Equal(OleDbType.WChar, oleDbCommand.Parameters["P1"].OleDbType);
+            Assert.Equal(OleDbType.VarWChar, oleDbCommand.Parameters["P2"].OleDbType);
+            Assert.Equal(OleDbType.LongVarWChar, oleDbCommand.Parameters["P3"].OleDbType);
         }
     }
 }

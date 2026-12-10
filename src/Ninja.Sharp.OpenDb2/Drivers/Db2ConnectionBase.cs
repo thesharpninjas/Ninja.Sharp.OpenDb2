@@ -15,9 +15,9 @@ namespace OpenDb2.Drivers
     /// <typeparam name="TTransaction">The ADO.NET transaction type of the underlying provider.</typeparam>
     /// <remarks>
     /// Derived classes wrap the provider objects returned by <see cref="CreateProviderCommand(string, CommandType)"/>
-    /// and <see cref="BeginProviderTransaction"/> in their platform-specific command and transaction types.
+    /// and <see cref="BeginProviderTransaction()"/> in their platform-specific command and transaction types.
     /// </remarks>
-    public abstract class Db2ConnectionBase<TConnection, TCommand, TTransaction> : IDb2Connection
+    public abstract class Db2ConnectionBase<TConnection, TCommand, TTransaction> : IDb2Connection, IDb2ExtendedConnection
         where TConnection : DbConnection
         where TCommand : DbCommand
         where TTransaction : DbTransaction
@@ -86,6 +86,29 @@ namespace OpenDb2.Drivers
         }
 
         /// <summary>
+        /// Starts a provider transaction with the specified isolation level on <see cref="Connection"/>.
+        /// </summary>
+        /// <param name="isolationLevel">The isolation level of the transaction.</param>
+        /// <returns>The provider transaction.</returns>
+        /// <exception cref="ObjectDisposedException">Thrown when this instance has been disposed.</exception>
+        protected TTransaction BeginProviderTransaction(IsolationLevel isolationLevel)
+        {
+            ThrowIfDisposed();
+            return (TTransaction)Connection.BeginTransaction(isolationLevel);
+        }
+
+        /// <inheritdoc />
+        /// <exception cref="ObjectDisposedException">Thrown when this instance has been disposed.</exception>
+        public DbConnection DbConnection
+        {
+            get
+            {
+                ThrowIfDisposed();
+                return Connection;
+            }
+        }
+
+        /// <summary>
         /// Creates a provider command on <see cref="Connection"/>.
         /// </summary>
         /// <param name="commandText">The SQL text or stored procedure name.</param>
@@ -138,6 +161,19 @@ namespace OpenDb2.Drivers
         protected abstract IDb2Transaction BeginTransactionCore();
 
         /// <summary>
+        /// Implements <see cref="IDb2ExtendedConnection.BeginTransaction(IsolationLevel)"/>.
+        /// </summary>
+        /// <param name="isolationLevel">The isolation level of the transaction.</param>
+        /// <returns>The platform-specific transaction wrapper.</returns>
+        /// <remarks>
+        /// Virtual rather than abstract so that existing derived classes remain compatible;
+        /// the default implementation throws <see cref="NotSupportedException"/>. Both built-in drivers override it.
+        /// </remarks>
+        /// <exception cref="NotSupportedException">Thrown by the default implementation.</exception>
+        protected virtual IDb2Transaction BeginTransactionCore(IsolationLevel isolationLevel)
+            => throw new NotSupportedException($"{GetType().Name} does not support transactions with an explicit isolation level.");
+
+        /// <summary>
         /// Implements <see cref="IDb2Connection.CreateCommand(string, CommandType)"/>.
         /// </summary>
         /// <param name="commandText">The SQL text or stored procedure name.</param>
@@ -156,6 +192,9 @@ namespace OpenDb2.Drivers
 
         /// <inheritdoc />
         IDb2Transaction IDb2Connection.BeginTransaction() => BeginTransactionCore();
+
+        /// <inheritdoc />
+        IDb2Transaction IDb2ExtendedConnection.BeginTransaction(IsolationLevel isolationLevel) => BeginTransactionCore(isolationLevel);
 
         /// <inheritdoc />
         IDb2Command IDb2Connection.CreateCommand(string commandText, CommandType commandType) => CreateCommandCore(commandText, commandType);

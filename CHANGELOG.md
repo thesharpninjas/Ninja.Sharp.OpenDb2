@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [1.4.0] - Unreleased
 
 ### Added
+- `ExecuteScalar()` and `ExecuteScalar<T>()` extension methods: first column of the first row, converted to `T` (invariant culture, `default` for SQL `NULL`).
+- `SetCommandTimeout` / `GetCommandTimeout` extension methods (the provider default is 30 seconds).
+- `BeginTransaction(IsolationLevel)` on `IDb2Connection` (extension method) and on both platform connections.
+- `GetDbConnection()` extension method returning the underlying `DbConnection`, for example to use Dapper.
+- `IDb2ExtendedCommand` and `IDb2ExtendedConnection` optional interfaces backing the new extension methods, implemented by both drivers. They keep existing custom implementations of `IDb2Command` and `IDb2Connection` compatible.
+- Configuration-based registration: `AddDb2Services(configuration, name = "Db2")`, and the same for `AddWinDb2Services` and `AddLnxDb2Services`. A missing connection string fails at startup with `InvalidOperationException`.
+- `Db2Type.Graphic`, `VarGraphic`, `LongVarGraphic` and `DbClob` (mapped to the Unicode string types on Windows).
 - `AddParam(name, Db2Type, precision, scale, value)` extension method for `Decimal`/`Numeric` parameters, backed by the new `IDb2PrecisionCommand` capability implemented by both drivers.
 - Public abstract base classes `Db2ConnectionBase<,,>`, `Db2CommandBase<>` and `Db2TransactionBase<>` shared by the Windows and Linux drivers.
 - XML documentation file, symbols package (`.snupkg`) and SourceLink in the NuGet package.
@@ -21,6 +28,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `AddParam` values and `ReadParam` results are annotated as nullable.
 - `CreateCommand(..., transaction)` with a transaction from another driver now throws `ArgumentException` (previously `InvalidOperationException`).
 - Dependencies updated to the latest patch for each target framework.
+- Tests no longer reference `Microsoft.NET.Test.Sdk` and `xunit.runner.visualstudio`: they run only on Microsoft.Testing.Platform, which also removes `Microsoft.TestPlatform.TestHost` (reported vulnerable in issue #6).
 - `Net.IBM.Data.Db2-lnx` stays at 8.0.0.200 (Db2 11.5 client) as a minimum on every target framework, as in 1.3.2: newer drivers ship the Db2 12.1 client and fail with SQL1598N unless a Db2 Connect 12.1 license is active. Applications with that license can reference a newer driver directly; see the README.
 
 ### Fixed

@@ -28,5 +28,23 @@ namespace Ninja.Sharp.OpenDb2.Tests
         {
             Assert.False(_detector.IsLinux());
         }
+
+        [LinuxOnlyFact]
+        public void GetCurrentOSPlatform_Should_Return_Linux_On_Linux()
+        {
+            Assert.Equal(OSPlatform.Linux, _detector.GetCurrentOSPlatform());
+        }
+
+        [LinuxOnlyFact]
+        public void IsLinux_Should_Return_True_On_Linux()
+        {
+            Assert.True(_detector.IsLinux());
+        }
+
+        [LinuxOnlyFact]
+        public void IsWindows_Should_Return_False_On_Linux()
+        {
+            Assert.False(_detector.IsWindows());
+        }
     }
 }

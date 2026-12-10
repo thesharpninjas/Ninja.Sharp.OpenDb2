@@ -11,7 +11,8 @@ A lightweight .NET library for **IBM Db2**: one testable API on Windows (OleDb) 
 
 - One set of interfaces (`IDb2Connection`, `IDb2Command`, `IDb2Transaction`) on Windows and Linux.
 - Cross-platform `Db2Type` enum, mapped to the native driver types at runtime.
-- One-line registration in `IServiceCollection`, with the right driver chosen at startup.
+- One-line registration in `IServiceCollection` from configuration, with the right driver chosen at startup.
+- Scalar queries, command timeouts, transaction isolation levels, and access to the underlying connection for Dapper.
 - Easy to mock in unit tests.
 - Targets .NET 10 and .NET 8 (also used by .NET 9 applications).
 
@@ -20,7 +21,7 @@ A lightweight .NET library for **IBM Db2**: one testable API on Windows (OleDb) 
 ```csharp
 using OpenDb2.Services;
 
-builder.Services.AddDb2Services(builder.Configuration.GetConnectionString("Db2")!);
+builder.Services.AddDb2Services(builder.Configuration); // reads ConnectionStrings:Db2
 ```
 
 ```csharp
@@ -38,8 +39,7 @@ public sealed class CustomerRepository(IDb2Connection connection)
             "SELECT NAME FROM CUSTOMERS WHERE ID = ?", CommandType.Text);
         cmd.AddParam("ID", Db2Type.Integer, id);
 
-        await using var reader = await cmd.ExecuteReader(cancellationToken);
-        return await reader.ReadAsync(cancellationToken) ? reader.GetString(0) : null;
+        return await cmd.ExecuteScalar<string>(cancellationToken);
     }
 }
 ```

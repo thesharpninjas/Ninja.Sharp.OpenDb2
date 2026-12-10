@@ -50,6 +50,9 @@ jobs:
         run: dotnet build src/Ninja.Sharp.OpenDb2.sln -c Release --no-restore
 
       - name: Test
+        # On Linux the IBM driver loads libdb2.so from the clidriver folder copied next to the test binaries.
+        env:
+          LD_LIBRARY_PATH: ${{ github.workspace }}/src/Ninja.Sharp.OpenDb2.Tests/bin/Release/net10.0/clidriver/lib:${{ github.workspace }}/src/Ninja.Sharp.OpenDb2.Tests/bin/Release/net9.0/clidriver/lib:${{ github.workspace }}/src/Ninja.Sharp.OpenDb2.Tests/bin/Release/net8.0/clidriver/lib
         run: dotnet test --solution src/Ninja.Sharp.OpenDb2.sln -c Release --no-build --coverage --coverage-output-format cobertura --report-trx --results-directory "${{ github.workspace }}/artifacts/test-results"
 
       - name: Upload test results
@@ -97,4 +100,6 @@ jobs:
         run: dotnet build src/Ninja.Sharp.OpenDb2.sln -c Release --no-restore $IBM_DRIVER
 
       - name: Test (net10.0)
+        env:
+          LD_LIBRARY_PATH: ${{ github.workspace }}/src/Ninja.Sharp.OpenDb2.Tests/bin/Release/net10.0/clidriver/lib
         run: dotnet test --solution src/Ninja.Sharp.OpenDb2.sln -c Release --no-build -f net10.0

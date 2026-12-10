@@ -31,7 +31,20 @@ namespace OpenDb2.Drivers.Windows
             => new WinDb2Command(CreateProviderCommand(commandText, commandType, transaction));
 
         /// <inheritdoc />
+        /// <summary>
+        /// Begins a new transaction with the specified isolation level. The connection must be open.
+        /// </summary>
+        /// <param name="isolationLevel">The isolation level of the transaction.</param>
+        /// <returns>The new transaction.</returns>
+        /// <exception cref="ObjectDisposedException">Thrown when the connection has been disposed.</exception>
+        public IWinDb2Transaction BeginTransaction(IsolationLevel isolationLevel)
+            => new WinDb2Transaction(BeginProviderTransaction(isolationLevel));
+
+        /// <inheritdoc />
         protected override IDb2Transaction BeginTransactionCore() => BeginTransaction();
+
+        /// <inheritdoc />
+        protected override IDb2Transaction BeginTransactionCore(IsolationLevel isolationLevel) => BeginTransaction(isolationLevel);
 
         /// <inheritdoc />
         protected override IDb2Command CreateCommandCore(string commandText, CommandType commandType)

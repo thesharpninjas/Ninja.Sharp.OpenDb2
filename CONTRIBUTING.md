@@ -57,7 +57,8 @@ OpenSSF Scorecard ([`scorecard.yml`](.github/workflows/scorecard.yml)) runs on `
 - **Shared logic goes in the base classes.** `Db2ConnectionBase`, `Db2CommandBase` and `Db2TransactionBase` hold the common behavior; the `Windows` and `Linux` driver classes contain only provider-specific code.
 - **Document the public API.** Every public member needs XML comments, including the exceptions it throws.
 - **Keep the API compatible.** The build validates the public API against the last published version (`PackageValidationBaselineVersion`). Breaking changes are allowed only in a major version and must be discussed in an issue first.
-- **Test every change.** Use the `[WindowsOnlyFact]` and `[LinuxOnlyFact]` attributes for driver-specific tests.
+- **Test every change.** Test shared logic with the fake provider in `Fakes`; use `[WindowsOnlyFact]` and `[LinuxOnlyFact]` only for code that needs a native driver (`OleDbCommand` needs Windows, `DB2Connection` needs Linux; the IBM command and parameter types work on any OS).
+- **Extending the public interfaces.** Adding a member to `IDb2Command` or `IDb2Connection` breaks implementations outside the library. In a minor version, add an optional interface implemented by the base classes plus an extension method, as done for `IDb2PrecisionCommand` and `IDb2ExtendedCommand`.
 - **Mind the IBM driver version.** `Net.IBM.Data.Db2-lnx` is deliberately kept at 8.0.0.200 for Db2 Connect licensing reasons: see the comment in [`Directory.Packages.props`](Directory.Packages.props) before changing it.
 
 ## Repository layout
@@ -69,7 +70,7 @@ OpenSSF Scorecard ([`scorecard.yml`](.github/workflows/scorecard.yml)) runs on `
 | `src/Ninja.Sharp.OpenDb2/Enums`, `Utilities` | Data types, type mapping, OS detection |
 | `src/Ninja.Sharp.OpenDb2/Services` | Dependency injection registration |
 | `src/Ninja.Sharp.OpenDb2/PACKAGE.md` | README shown on nuget.org (Markdown only, absolute links) |
-| `src/Ninja.Sharp.OpenDb2.Tests` | xUnit v3 tests |
+| `src/Ninja.Sharp.OpenDb2.Tests` | xUnit v3 tests; `Fakes` holds an in-memory ADO.NET provider used to test the base classes on any OS |
 | `assets` | Logo and banner used by the README |
 | `Directory.Build.props`, `Directory.Packages.props` | Shared build settings and all package versions |
 

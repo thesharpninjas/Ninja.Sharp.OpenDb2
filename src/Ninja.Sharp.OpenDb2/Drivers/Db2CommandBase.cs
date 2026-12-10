@@ -16,7 +16,7 @@ namespace OpenDb2.Drivers
     /// Derived classes only supply what depends on the provider: how a typed parameter is created,
     /// how precision and scale are applied, and which data adapter to use.
     /// </remarks>
-    public abstract class Db2CommandBase<TCommand> : IDb2Command, IDb2PrecisionCommand
+    public abstract class Db2CommandBase<TCommand> : IDb2Command, IDb2PrecisionCommand, IDb2ExtendedCommand
         where TCommand : DbCommand
     {
         /// <summary>
@@ -113,6 +113,31 @@ namespace OpenDb2.Drivers
         {
             ThrowIfDisposed();
             return Command.ExecuteReaderAsync(cancellationToken);
+        }
+
+        /// <inheritdoc />
+        /// <exception cref="ObjectDisposedException">Thrown when this instance has been disposed.</exception>
+        public Task<object?> ExecuteScalar(CancellationToken cancellationToken = default)
+        {
+            ThrowIfDisposed();
+            return Command.ExecuteScalarAsync(cancellationToken);
+        }
+
+        /// <inheritdoc />
+        /// <exception cref="ObjectDisposedException">Thrown when this instance has been disposed.</exception>
+        public int CommandTimeout
+        {
+            get
+            {
+                ThrowIfDisposed();
+                return Command.CommandTimeout;
+            }
+            set
+            {
+                ThrowIfDisposed();
+                ArgumentOutOfRangeException.ThrowIfNegative(value);
+                Command.CommandTimeout = value;
+            }
         }
 
         /// <inheritdoc />

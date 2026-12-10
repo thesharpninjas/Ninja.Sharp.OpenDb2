@@ -28,6 +28,10 @@ namespace Ninja.Sharp.OpenDb2.Tests
         [InlineData(Db2Type.Blob, WinDb2Type.LongVarBinary)]
         [InlineData(Db2Type.Xml, WinDb2Type.LongVarWChar)]
         [InlineData(Db2Type.Boolean, WinDb2Type.Boolean)]
+        [InlineData(Db2Type.Graphic, WinDb2Type.WChar)]
+        [InlineData(Db2Type.VarGraphic, WinDb2Type.VarWChar)]
+        [InlineData(Db2Type.LongVarGraphic, WinDb2Type.LongVarWChar)]
+        [InlineData(Db2Type.DbClob, WinDb2Type.LongVarWChar)]
         public void ToWindows_Should_Map_Correctly(Db2Type input, WinDb2Type expected)
         {
             var result = Db2TypeMapper.ToWindows(input);
@@ -55,6 +59,10 @@ namespace Ninja.Sharp.OpenDb2.Tests
         [InlineData(Db2Type.Blob, LnxDb2Type.Blob)]
         [InlineData(Db2Type.Xml, LnxDb2Type.Xml)]
         [InlineData(Db2Type.Boolean, LnxDb2Type.Boolean)]
+        [InlineData(Db2Type.Graphic, LnxDb2Type.Graphic)]
+        [InlineData(Db2Type.VarGraphic, LnxDb2Type.VarGraphic)]
+        [InlineData(Db2Type.LongVarGraphic, LnxDb2Type.LongVarGraphic)]
+        [InlineData(Db2Type.DbClob, LnxDb2Type.DbClob)]
         public void ToLinux_Should_Map_Correctly(Db2Type input, LnxDb2Type expected)
         {
             var result = Db2TypeMapper.ToLinux(input);
@@ -79,6 +87,25 @@ namespace Ninja.Sharp.OpenDb2.Tests
                 var exception = Record.Exception(() => Db2TypeMapper.ToLinux(type));
                 Assert.Null(exception);
             }
+        }
+
+        [Fact]
+        public void Undefined_Db2Type_Value_Should_Throw_NotSupportedException()
+        {
+            const Db2Type undefined = (Db2Type)999;
+
+            Assert.Throws<NotSupportedException>(() => Db2TypeMapper.ToWindows(undefined));
+            Assert.Throws<NotSupportedException>(() => Db2TypeMapper.ToLinux(undefined));
+        }
+
+        [Fact]
+        public void Existing_Db2Type_Values_Should_Keep_Their_Numeric_Values()
+        {
+            // Db2Type values may be persisted or compared numerically by callers: new members must be appended.
+            Assert.Equal(0, (int)Db2Type.SmallInt);
+            Assert.Equal(19, (int)Db2Type.Boolean);
+            Assert.Equal(20, (int)Db2Type.Graphic);
+            Assert.Equal(23, (int)Db2Type.DbClob);
         }
     }
 }

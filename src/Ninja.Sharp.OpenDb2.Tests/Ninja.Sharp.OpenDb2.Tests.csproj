@@ -5,6 +5,8 @@
     <TargetFrameworks>net10.0;net9.0;net8.0</TargetFrameworks>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
+    <!-- xUnit v3 on Microsoft.Testing.Platform: the test project is a self-hosted executable. -->
+    <OutputType>Exe</OutputType>
   </PropertyGroup>
 
   <!-- Versions: see Directory.Packages.props. -->
@@ -15,14 +17,9 @@
     <PackageReference Include="Microsoft.Testing.Extensions.TrxReport" />
     <!-- Pinned transitive dependency of the coverage extension (security fix). -->
     <PackageReference Include="System.Text.Json" />
-    <!-- Kept for IDEs that still discover tests through VSTest (older Visual Studio, Rider). -->
-    <PackageReference Include="Microsoft.NET.Test.Sdk" />
-    <PackageReference Include="xunit.runner.visualstudio">
-      <PrivateAssets>all</PrivateAssets>
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-    </PackageReference>
     <PackageReference Include="xunit.v3" />
     <PackageReference Include="Moq" />
+    <PackageReference Include="Microsoft.Extensions.Configuration" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
   </ItemGroup>
 
