@@ -1,0 +1,57 @@
+<Project>
+
+  <!--
+    Central package management: every package version lives here.
+    Library dependencies are versioned per target framework: net10.0 uses the latest patch (except the IBM driver, see below),
+    net8.0 keeps the lowest compatible versions so .NET 8/9 applications are not forced to upgrade.
+  -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+
+  <!--
+    IBM Linux driver (Net.IBM.Data.Db2-lnx): keep the 8.0.0.200 floor on every target framework.
+    From 8.0.0.400 on, the package ships the Db2 12.1 CLI client, which rejects Db2 Connect licenses
+    older than 12.1 with SQL1598N. 8.0.0.200 ships the 11.5.9 client and works with existing licenses.
+    NuGet treats this as a minimum: applications with a Db2 Connect 12.1 license can reference a newer
+    driver directly (see README). Do not raise it until every consumer has a 12.1 license.
+    CI overrides the net10.0 version (-p:IbmDb2DriverVersionNet10=...) to test the newest driver too.
+  -->
+  <PropertyGroup>
+    <IbmDb2DriverVersion>8.0.0.200</IbmDb2DriverVersion>
+    <IbmDb2DriverVersionNet10 Condition="'$(IbmDb2DriverVersionNet10)' == ''">$(IbmDb2DriverVersion)</IbmDb2DriverVersionNet10>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <PackageVersion Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.16" />
+    <PackageVersion Include="System.Data.OleDb" Version="10.0.16" />
+    <PackageVersion Include="Net.IBM.Data.Db2-lnx" Version="$(IbmDb2DriverVersionNet10)" />
+  </ItemGroup>
+
+  <!-- net9.0 is only a test target: it exercises the net8.0 library asset as a .NET 9 application would. -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net9.0'">
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="9.0.23" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net8.0'">
+    <PackageVersion Include="Microsoft.Extensions.Configuration.Abstractions" Version="8.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="8.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="8.0.2" />
+    <PackageVersion Include="System.Data.OleDb" Version="8.0.1" />
+    <PackageVersion Include="Net.IBM.Data.Db2-lnx" Version="$(IbmDb2DriverVersion)" />
+  </ItemGroup>
+
+  <!-- Test tooling (all target frameworks). -->
+  <ItemGroup>
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
+    <PackageVersion Include="Moq" Version="4.21.0" />
+    <!-- Pinned: the coverage extension pulls System.Text.Json 10.0.10, affected by CVE-2026-128145 (fixed in 10.0.16). -->
+    <PackageVersion Include="System.Text.Json" Version="10.0.16" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
+  </ItemGroup>
+
+</Project>

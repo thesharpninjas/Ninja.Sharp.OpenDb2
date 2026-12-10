@@ -1,0 +1,24 @@
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      # Net.IBM.Data.Db2-lnx 8.0.0.400+ ships the Db2 12.1 client, which requires a Db2 Connect 12.1
+      # license (SQL1598N otherwise). The library keeps 8.0.0.200 as its minimum: see Directory.Packages.props.
+      - dependency-name: Net.IBM.Data.Db2-lnx
+        versions: [">= 8.0.0.400"]
+      # net8.0 dependencies intentionally stay on the lowest 8.x versions; only patch updates are wanted.
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types: [version-update:semver-major]
+      - dependency-name: System.Data.OleDb
+        update-types: [version-update:semver-major]
+    groups:
+      test-tooling:
+        patterns: ["Microsoft.NET.Test.Sdk", "Microsoft.Testing.*", "Moq", "xunit*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

@@ -1,0 +1,47 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows [Semantic Versioning](https://semver.org/).
+
+## [1.4.0] - Unreleased
+
+### Added
+- `AddParam(name, Db2Type, precision, scale, value)` extension method for `Decimal`/`Numeric` parameters, backed by the new `IDb2PrecisionCommand` capability implemented by both drivers.
+- Public abstract base classes `Db2ConnectionBase<,,>`, `Db2CommandBase<>` and `Db2TransactionBase<>` shared by the Windows and Linux drivers.
+- XML documentation file, symbols package (`.snupkg`) and SourceLink in the NuGet package.
+- Package validation against the last published version (`dotnet pack` fails on breaking API changes).
+- Dedicated NuGet README, richer package metadata (title, description, tags).
+- Documentation: rewritten README (quick start, connection strings, unit testing, error handling, licensing notes), `CONTRIBUTING.md`, `SECURITY.md`, issue and pull request templates, project logo.
+- Repository tooling: CI on Windows and Linux (including the newest IBM driver), CodeQL analysis, OpenSSF Scorecard, Dependabot, central package management, shared build settings and `.editorconfig`.
+
+### Changed
+- Target frameworks: `net10.0` (primary) and `net8.0`. .NET 9 applications use the `net8.0` build and .NET 11+ applications use the `net10.0` build.
+- Registration methods use `TryAdd` semantics: calling them twice no longer registers duplicates.
+- The `IConfiguration` argument of the registration methods is now optional, and the package depends on `Microsoft.Extensions.Configuration.Abstractions` instead of `Microsoft.Extensions.Configuration`.
+- `AddParam` values and `ReadParam` results are annotated as nullable.
+- `CreateCommand(..., transaction)` with a transaction from another driver now throws `ArgumentException` (previously `InvalidOperationException`).
+- Dependencies updated to the latest patch for each target framework.
+- `Net.IBM.Data.Db2-lnx` stays at 8.0.0.200 (Db2 11.5 client) as a minimum on every target framework, as in 1.3.2: newer drivers ship the Db2 12.1 client and fail with SQL1598N unless a Db2 Connect 12.1 license is active. Applications with that license can reference a newer driver directly; see the README.
+
+### Fixed
+- `Open` on a connection that is already open no longer throws `InvalidOperationException`: it does nothing, so several services can share the scoped connection and each call `Open`. A broken connection is closed and reopened.
+- `AddDb2Services` on macOS now fails at startup with `NotSupportedException`: the package ships only the Linux IBM driver, so macOS never worked.
+- Resolving a connection on an unsupported OS throws `PlatformNotSupportedException` with a clear message.
+- Disposing a connection could leak the provider connection if closing it threw.
+- `CreateCommand(..., transaction)` now validates the transaction (null, foreign connection, already completed) before creating the provider command.
+- `Db2TypeMapper` no longer validates its tables in a static constructor, which would have made the type permanently unusable on failure.
+
+### Removed
+- `net9.0` and `net11.0` builds (covered by the `net8.0` and `net10.0` builds, see above).
+
+## [1.3.2]
+
+- Pinned `Net.IBM.Data.Db2-lnx` to 8.0.0.200 on all target frameworks.
+
+## [1.3.1]
+
+- `CreateCommand` and `BeginTransaction` promoted to `IDb2Connection`; `IDb2Connection` registered in dependency injection.
+
+## [1.3.0] and earlier
+
+See the [GitHub releases](https://github.com/thesharpninjas/Ninja.Sharp.OpenDb2/releases) and the git history.
