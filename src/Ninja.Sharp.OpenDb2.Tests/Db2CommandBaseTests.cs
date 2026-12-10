@@ -99,6 +99,26 @@ namespace Ninja.Sharp.OpenDb2.Tests
         }
 
         [Fact]
+        public async Task ExecuteScalar_Of_T_Should_Convert_Db2_Date_And_Time_To_DateOnly_And_TimeOnly()
+        {
+            var (provider, command) = Create(scalarResult: new DateTime(2026, 12, 10, 0, 0, 0, DateTimeKind.Unspecified));
+            using (command)
+            {
+                Assert.Equal(new DateOnly(2026, 12, 10), await command.ExecuteScalar<DateOnly>(Ct));
+                Assert.Equal(new DateOnly(2026, 12, 10), await command.ExecuteScalar<DateOnly?>(Ct));
+
+                provider.ScalarResult = new TimeSpan(13, 45, 30);
+                Assert.Equal(new TimeOnly(13, 45, 30), await command.ExecuteScalar<TimeOnly>(Ct));
+
+                provider.ScalarResult = new DateTime(2026, 12, 10, 8, 15, 0, DateTimeKind.Unspecified);
+                Assert.Equal(new TimeOnly(8, 15), await command.ExecuteScalar<TimeOnly?>(Ct));
+
+                provider.ScalarResult = DBNull.Value;
+                Assert.Null(await command.ExecuteScalar<DateOnly?>(Ct));
+            }
+        }
+
+        [Fact]
         public async Task ExecuteScalar_Of_T_Should_Return_Default_For_Null_DBNull_Or_Empty_Result()
         {
             var (provider, command) = Create(scalarResult: DBNull.Value);

@@ -106,6 +106,19 @@ namespace OpenDb2.Interfaces
             if (targetType.IsEnum)
                 return (T)Enum.ToObject(targetType, value);
 
+            // Db2 DATE and TIME columns are returned as DateTime and TimeSpan, which Convert.ChangeType cannot turn into
+            // DateOnly and TimeOnly.
+            if (targetType == typeof(DateOnly) && value is DateTime date)
+                return (T)(object)DateOnly.FromDateTime(date);
+
+            if (targetType == typeof(TimeOnly))
+            {
+                if (value is TimeSpan time)
+                    return (T)(object)TimeOnly.FromTimeSpan(time);
+                if (value is DateTime dateTime)
+                    return (T)(object)TimeOnly.FromDateTime(dateTime);
+            }
+
             return (T)Convert.ChangeType(value, targetType, CultureInfo.InvariantCulture);
         }
 

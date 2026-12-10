@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [1.4.0] - Unreleased
 
 ### Added
-- `ExecuteScalar()` and `ExecuteScalar<T>()` extension methods: first column of the first row, converted to `T` (invariant culture, `default` for SQL `NULL`).
+- `ExecuteScalar()` and `ExecuteScalar<T>()` extension methods: first column of the first row, converted to `T` (invariant culture, `default` for SQL `NULL`, `DateOnly`/`TimeOnly` for Db2 dates and times).
 - `SetCommandTimeout` / `GetCommandTimeout` extension methods (the provider default is 30 seconds).
 - `BeginTransaction(IsolationLevel)` on `IDb2Connection` (extension method) and on both platform connections.
 - `GetDbConnection()` extension method returning the underlying `DbConnection`, for example to use Dapper.

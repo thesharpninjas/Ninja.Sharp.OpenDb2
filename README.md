@@ -177,7 +177,7 @@ public async Task<string?> UpdateCustomer(string code, decimal amount, Cancellat
 
 ### Reading a single value
 
-`ExecuteScalar<T>` returns the first column of the first row, converted to `T`. Use a nullable type when the value can be `NULL`:
+`ExecuteScalar<T>` returns the first column of the first row, converted to `T`. Db2 `DATE` and `TIME` values can be read as `DateOnly` and `TimeOnly`. Use a nullable type when the value can be `NULL`:
 
 ```csharp
 var count = await cmd.ExecuteScalar<int>(cancellationToken);          // COUNT(*) is BIGINT in Db2: converted to int

@@ -107,5 +107,28 @@ namespace Ninja.Sharp.OpenDb2.Tests
             Assert.Equal(20, (int)Db2Type.Graphic);
             Assert.Equal(23, (int)Db2Type.DbClob);
         }
+
+        // The drivers cast the wrapper enums to the provider enums by value: names and values must match exactly.
+
+        [Fact]
+        public void Every_LnxDb2Type_Value_Should_Match_IBM_DB2Type()
+        {
+            foreach (var type in Enum.GetValues<LnxDb2Type>())
+            {
+                Assert.True(Enum.IsDefined((IBM.Data.Db2.DB2Type)(int)type), $"LnxDb2Type.{type} ({(int)type}) is not a DB2Type value.");
+                Assert.Equal(type.ToString(), ((IBM.Data.Db2.DB2Type)(int)type).ToString());
+            }
+        }
+
+        [Fact]
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("Interoperability", "CA1416", Justification = "Only the enum values are read.")]
+        public void Every_WinDb2Type_Value_Should_Match_OleDbType()
+        {
+            foreach (var type in Enum.GetValues<WinDb2Type>())
+            {
+                Assert.True(Enum.IsDefined((System.Data.OleDb.OleDbType)(int)type), $"WinDb2Type.{type} ({(int)type}) is not an OleDbType value.");
+                Assert.Equal(type.ToString(), ((System.Data.OleDb.OleDbType)(int)type).ToString());
+            }
+        }
     }
 }
