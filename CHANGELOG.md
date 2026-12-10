@@ -18,7 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - XML documentation file, symbols package (`.snupkg`) and SourceLink in the NuGet package.
 - Package validation against the last published version (`dotnet pack` fails on breaking API changes).
 - Dedicated NuGet README, richer package metadata (title, description, tags).
-- Documentation: rewritten README (quick start, connection strings, unit testing, error handling, licensing notes), `CONTRIBUTING.md`, `SECURITY.md`, issue and pull request templates, project logo.
+- Documentation: rewritten README (quick start, connection strings, unit testing, error handling, licensing notes, third-party licenses), `CONTRIBUTING.md`, `SECURITY.md`, issue and pull request templates, project logo.
 - Repository tooling: CI on Windows and Linux on every branch (including the newest IBM driver), OpenSSF Scorecard, Dependabot, central package management, shared build settings and `.editorconfig`.
 
 ### Changed

@@ -34,6 +34,7 @@ It puts the native ADO.NET drivers (OleDb on Windows, IBM.Data.Db2 on Linux) beh
 - [Architecture](#architecture)
 - [Building from source](#building-from-source)
 - [Contributing, security and license](#contributing-security-and-license)
+  - [Third-party licenses](#third-party-licenses)
 
 ## Features
 
@@ -447,5 +448,21 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for coverage, conventions and the release
 - **Contributing:** issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first, and see [CHANGELOG.md](CHANGELOG.md) for the history of changes.
 - **Security:** please report vulnerabilities privately, as described in [SECURITY.md](SECURITY.md). Do not open a public issue.
 - **License:** released under the [MIT License](LICENSE.txt).
+
+### Third-party licenses
+
+The MIT License covers the code of this library only. The package does not include third-party code: NuGet installs its dependencies from their publishers, each under its own license.
+
+| Dependency | Publisher | License |
+|---|---|---|
+| `Microsoft.Extensions.Configuration.Abstractions` | Microsoft | MIT |
+| `Microsoft.Extensions.DependencyInjection.Abstractions` | Microsoft | MIT |
+| `System.Data.OleDb` | Microsoft | MIT |
+| [`Net.IBM.Data.Db2-lnx`](https://www.nuget.org/packages/Net.IBM.Data.Db2-lnx) | IBM | IBM International Program License Agreement (proprietary) |
+
+> [!IMPORTANT]
+> **The IBM driver is not open source.** NuGet asks you to accept its license when you install this package, and your use of the driver is governed by IBM's terms, not by the MIT License. Review them with your legal or procurement team before using the package in production. On Windows, the IBM OLE DB provider installed on the machine is licensed by IBM separately.
+>
+> This driver license is separate from the **Db2 Connect** license that the database connection may require (see [IBM driver version and Db2 Connect licensing](#ibm-driver-version-and-db2-connect-licensing)).
 
 <sub>IBM, Db2 and Db2 Connect are trademarks of International Business Machines Corporation. This project is not affiliated with or endorsed by IBM.</sub>

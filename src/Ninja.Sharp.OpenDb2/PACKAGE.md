@@ -52,6 +52,8 @@ public sealed class CustomerRepository(IDb2Connection connection)
 
 **Db2 Connect licensing (Linux).** By default the package uses `Net.IBM.Data.Db2-lnx` 8.0.0.200 (Db2 11.5 client). Newer IBM drivers (8.0.0.400 and later) ship the Db2 12.1 client and fail with `SQL1598N` unless a Db2 Connect 12.1 license is active. If you have one, reference a newer driver directly in your application. [Details](https://github.com/thesharpninjas/Ninja.Sharp.OpenDb2#ibm-driver-version-and-db2-connect-licensing)
 
+**Third-party licenses.** This library is MIT-licensed; its Microsoft dependencies are MIT too. The `Net.IBM.Data.Db2-lnx` dependency is proprietary IBM software under the IBM International Program License Agreement: NuGet asks you to accept it on install, and it is separate from the Db2 Connect license. [Details](https://github.com/thesharpninjas/Ninja.Sharp.OpenDb2#third-party-licenses)
+
 ## Documentation
 
 Full documentation, examples, type mapping and error handling: [github.com/thesharpninjas/Ninja.Sharp.OpenDb2](https://github.com/thesharpninjas/Ninja.Sharp.OpenDb2#readme)
