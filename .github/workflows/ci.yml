@@ -1,0 +1,114 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"] # every branch, so feature branches get feedback before a pull request
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  build-and-test:
+    name: Build & test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # Windows runs the OleDb driver tests, Linux runs the IBM.Data.Db2 driver tests.
+        # Linux is pinned to Ubuntu 24.04: every IBM CLI driver needs libxml2.so.2, which Ubuntu 26.04 no longer ships
+        # (it has libxml2.so.16 only), so ubuntu-latest cannot load libdb2.so.
+        os: [windows-latest, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # full history for SourceLink
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          # SDK from global.json, plus the runtimes the test project targets.
+          global-json-file: global.json
+          dotnet-version: |
+            8.0.x
+            9.0.x
+
+      - name: Install IBM driver prerequisites
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends libxml2
+
+      - name: Restore
+        run: dotnet restore src/Ninja.Sharp.OpenDb2.sln
+
+      # CI=true (set by GitHub Actions) turns warnings into errors (Directory.Build.props).
+      # The build also packs the library and validates its API against the last published version.
+      - name: Build
+        run: dotnet build src/Ninja.Sharp.OpenDb2.sln -c Release --no-restore
+
+      - name: Test
+        # On Linux the IBM driver loads libdb2.so from the clidriver folder copied next to the test binaries.
+        env:
+          LD_LIBRARY_PATH: ${{ github.workspace }}/src/Ninja.Sharp.OpenDb2.Tests/bin/Release/net10.0/clidriver/lib:${{ github.workspace }}/src/Ninja.Sharp.OpenDb2.Tests/bin/Release/net9.0/clidriver/lib:${{ github.workspace }}/src/Ninja.Sharp.OpenDb2.Tests/bin/Release/net8.0/clidriver/lib
+        run: dotnet test --solution src/Ninja.Sharp.OpenDb2.sln -c Release --no-build --coverage --coverage-output-format cobertura --report-trx --results-directory "${{ github.workspace }}/artifacts/test-results"
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-results-${{ matrix.os }}
+          path: artifacts/test-results/**
+          if-no-files-found: ignore
+
+      - name: Upload NuGet package
+        if: matrix.os == 'windows-latest'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nuget-package
+          path: |
+            src/Ninja.Sharp.OpenDb2/bin/Release/*.nupkg
+            src/Ninja.Sharp.OpenDb2/bin/Release/*.snupkg
+
+  # The package depends on Net.IBM.Data.Db2-lnx 8.0.0.200 (Db2 11.5 client) for licensing reasons,
+  # but applications with a Db2 Connect 12.1 license may upgrade the driver themselves.
+  # This job checks that the library still builds and passes its tests against the newest driver.
+  newest-ibm-driver:
+    name: Build & test (ubuntu-24.04, newest IBM driver)
+    runs-on: ubuntu-24.04 # see the build-and-test job: the IBM driver needs libxml2.so.2
+
+    env:
+      # Newer IBM packages target net10.0 only, so only that target framework is overridden.
+      IBM_DRIVER: -p:IbmDb2DriverVersionNet10=10.0.0.400 -p:GeneratePackageOnBuild=false
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+          dotnet-version: |
+            8.0.x
+            9.0.x
+
+      - name: Install IBM driver prerequisites
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends libxml2
+
+      - name: Restore
+        run: dotnet restore src/Ninja.Sharp.OpenDb2.sln $IBM_DRIVER
+
+      - name: Build
+        run: dotnet build src/Ninja.Sharp.OpenDb2.sln -c Release --no-restore $IBM_DRIVER
+
+      - name: Test (net10.0)
+        env:
+          LD_LIBRARY_PATH: ${{ github.workspace }}/src/Ninja.Sharp.OpenDb2.Tests/bin/Release/net10.0/clidriver/lib
+        run: dotnet test --solution src/Ninja.Sharp.OpenDb2.sln -c Release --no-build -f net10.0

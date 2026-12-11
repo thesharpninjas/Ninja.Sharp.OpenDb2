@@ -17,7 +17,7 @@ namespace OpenDb2.Interfaces.Windows
         /// <param name="parameterName">The name of the parameter to add.</param>
         /// <param name="type">The data type of the parameter.</param>
         /// <param name="value">The value of the parameter.</param>
-        void AddParam(string parameterName, WinDb2Type type, object value);
+        void AddParam(string parameterName, WinDb2Type type, object? value);
 
         /// <summary>
         /// Adds a parameter to the DB2 command with the specified name, type, size, and value.
@@ -26,7 +26,7 @@ namespace OpenDb2.Interfaces.Windows
         /// <param name="type">The data type of the parameter.</param>
         /// <param name="size">The size of the parameter.</param>
         /// <param name="value">The value of the parameter.</param>
-        void AddParam(string parameterName, WinDb2Type type, int size, object value);
+        void AddParam(string parameterName, WinDb2Type type, int size, object? value);
 
         /// <summary>
         /// Adds a parameter to the DB2 command with the specified name, type, size, and direction.

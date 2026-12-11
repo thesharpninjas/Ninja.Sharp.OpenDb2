@@ -6,9 +6,12 @@ using System.Collections.Frozen;
 namespace OpenDb2.Enums
 {
     /// <summary>
-    /// Maps platform-agnostic <see cref="Db2Type"/> values to the corresponding
-    /// <see cref="WinDb2Type"/> or <see cref="LnxDb2Type"/> at runtime based on the current OS.
+    /// Converts platform-agnostic <see cref="Db2Type"/> values to the corresponding
+    /// <see cref="WinDb2Type"/> (OleDb) or <see cref="LnxDb2Type"/> (IBM.Data.Db2) value.
     /// </summary>
+    /// <remarks>
+    /// The conversion does not depend on the current operating system: each driver calls the method for its own provider.
+    /// </remarks>
     public static class Db2TypeMapper
     {
         private static readonly FrozenDictionary<Db2Type, WinDb2Type> s_toWin = new Dictionary<Db2Type, WinDb2Type>
@@ -33,6 +36,10 @@ namespace OpenDb2.Enums
             [Db2Type.Blob] = WinDb2Type.LongVarBinary,  // OleDb has no native BLOB; mapped to LongVarBinary (same as LongVarBinary)
             [Db2Type.Xml] = WinDb2Type.LongVarWChar,    // OleDb has no native XML; mapped to LongVarWChar (same as Clob)
             [Db2Type.Boolean] = WinDb2Type.Boolean,
+            [Db2Type.Graphic] = WinDb2Type.WChar,           // OleDb has no GRAPHIC types: double-byte strings map to the Unicode string types
+            [Db2Type.VarGraphic] = WinDb2Type.VarWChar,
+            [Db2Type.LongVarGraphic] = WinDb2Type.LongVarWChar,
+            [Db2Type.DbClob] = WinDb2Type.LongVarWChar,
         }.ToFrozenDictionary();
 
         private static readonly FrozenDictionary<Db2Type, LnxDb2Type> s_toLnx = new Dictionary<Db2Type, LnxDb2Type>
@@ -57,19 +64,14 @@ namespace OpenDb2.Enums
             [Db2Type.Blob] = LnxDb2Type.Blob,
             [Db2Type.Xml] = LnxDb2Type.Xml,
             [Db2Type.Boolean] = LnxDb2Type.Boolean,
+            [Db2Type.Graphic] = LnxDb2Type.Graphic,
+            [Db2Type.VarGraphic] = LnxDb2Type.VarGraphic,
+            [Db2Type.LongVarGraphic] = LnxDb2Type.LongVarGraphic,
+            [Db2Type.DbClob] = LnxDb2Type.DbClob,
         }.ToFrozenDictionary();
 
-        static Db2TypeMapper()
-        {
-            var allValues = Enum.GetValues<Db2Type>();
-            foreach (var value in allValues)
-            {
-                if (!s_toWin.ContainsKey(value))
-                    throw new InvalidOperationException($"Db2Type '{value}' is missing a Windows (OleDb) mapping in {nameof(Db2TypeMapper)}.");
-                if (!s_toLnx.ContainsKey(value))
-                    throw new InvalidOperationException($"Db2Type '{value}' is missing a Linux (IBM.Data.Db2) mapping in {nameof(Db2TypeMapper)}.");
-            }
-        }
+        // Completeness of both tables (every Db2Type mapped) is enforced by Db2TypeMapperTests rather than by a
+        // static constructor: a throwing type initializer would make the whole class unusable for the process lifetime.
 
         /// <summary>
         /// Converts a <see cref="Db2Type"/> to the corresponding <see cref="WinDb2Type"/>.

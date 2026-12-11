@@ -6,104 +6,60 @@ using OpenDb2.Interfaces.Windows;
 using System.Data;
 using System.Data.Common;
 using System.Data.OleDb;
+using System.Runtime.Versioning;
 
 namespace OpenDb2.Drivers.Windows
 {
     /// <summary>
     /// Windows-specific DB2 command implementation backed by <see cref="OleDbCommand"/>.
     /// </summary>
-    /// <param name="command">The underlying <see cref="OleDbCommand"/> to execute.</param>
-    public class WinDb2Command(OleDbCommand command) : IWinDb2Command
+    /// <remarks>
+    /// OleDb binds parameters by position: add them in the same order as the placeholders in the command text.
+    /// </remarks>
+    /// <param name="command">The underlying <see cref="OleDbCommand"/> to execute. It is disposed together with this instance.</param>
+    [SupportedOSPlatform("windows")]
+    public class WinDb2Command(OleDbCommand command) : Db2CommandBase<OleDbCommand>(command), IWinDb2Command
     {
-        private readonly OleDbCommand _command = command;
-        private bool _disposed;
-
         /// <inheritdoc />
-        public void AddParam(string parameterName, object value)
+        public void AddParam(string parameterName, WinDb2Type type, object? value)
         {
-            ObjectDisposedException.ThrowIf(_disposed, this);
-            _command.Parameters.AddWithValue(parameterName, value ?? DBNull.Value);
+            ThrowIfDisposed();
+            Command.Parameters.Add(parameterName, (OleDbType)type).Value = value ?? DBNull.Value;
         }
 
         /// <inheritdoc />
-        public void AddParam(string parameterName, WinDb2Type type, object value)
+        public void AddParam(string parameterName, WinDb2Type type, int size, object? value)
         {
-            ObjectDisposedException.ThrowIf(_disposed, this);
-            _command.Parameters.Add(parameterName, (OleDbType)type).Value = value ?? DBNull.Value;
-        }
-
-        /// <inheritdoc />
-        public void AddParam(string parameterName, WinDb2Type type, int size, object value)
-        {
-            ObjectDisposedException.ThrowIf(_disposed, this);
-            _command.Parameters.Add(parameterName, (OleDbType)type, size).Value = value ?? DBNull.Value;
+            ThrowIfDisposed();
+            Command.Parameters.Add(parameterName, (OleDbType)type, size).Value = value ?? DBNull.Value;
         }
 
         /// <inheritdoc />
         public void AddParam(string parameterName, WinDb2Type type, int size, ParameterDirection direction)
         {
-            ObjectDisposedException.ThrowIf(_disposed, this);
-            _command.Parameters.Add(parameterName, (OleDbType)type, size).Direction = direction;
+            ThrowIfDisposed();
+            Command.Parameters.Add(parameterName, (OleDbType)type, size).Direction = direction;
         }
 
         /// <inheritdoc />
-        public void AddParam(string parameterName, Db2Type type, object value)
+        public override DbDataAdapter CreateDataAdapter()
         {
-            AddParam(parameterName, Db2TypeMapper.ToWindows(type), value);
+            ThrowIfDisposed();
+            return new OleDbDataAdapter(Command);
         }
 
         /// <inheritdoc />
-        public void AddParam(string parameterName, Db2Type type, int size, object value)
-        {
-            AddParam(parameterName, Db2TypeMapper.ToWindows(type), size, value);
-        }
+        protected override DbParameter AddTypedParameter(string parameterName, Db2Type type)
+            => Command.Parameters.Add(parameterName, (OleDbType)Db2TypeMapper.ToWindows(type));
 
         /// <inheritdoc />
-        public void AddParam(string parameterName, Db2Type type, int size, ParameterDirection direction)
+        protected override void SetPrecisionAndScale(DbParameter parameter, byte precision, byte scale)
         {
-            AddParam(parameterName, Db2TypeMapper.ToWindows(type), size, direction);
-        }
-
-        /// <inheritdoc />
-        public object ReadParam(string parameterName)
-        {
-            ObjectDisposedException.ThrowIf(_disposed, this);
-            ArgumentException.ThrowIfNullOrWhiteSpace(parameterName);
-
-            if (!_command.Parameters.Contains(parameterName))
-                throw new ArgumentException($"Parameter '{parameterName}' not found.", nameof(parameterName));
-
-            return _command.Parameters[parameterName].Value;
-        }
-
-        /// <inheritdoc />
-        public Task<int> ExecuteNonQuery(CancellationToken cancellationToken = default)
-        {
-            ObjectDisposedException.ThrowIf(_disposed, this);
-            return _command.ExecuteNonQueryAsync(cancellationToken);
-        }
-
-        /// <inheritdoc />
-        public Task<DbDataReader> ExecuteReader(CancellationToken cancellationToken = default)
-        {
-            ObjectDisposedException.ThrowIf(_disposed, this);
-            return _command.ExecuteReaderAsync(cancellationToken);
-        }
-
-        /// <inheritdoc />
-        public DbDataAdapter CreateDataAdapter()
-        {
-            ObjectDisposedException.ThrowIf(_disposed, this);
-            return new OleDbDataAdapter(_command);
-        }
-
-        /// <inheritdoc />
-        public void Dispose()
-        {
-            if (_disposed) return;
-            _disposed = true;
-            _command.Dispose();
-            GC.SuppressFinalize(this);
+            // OleDbParameter hides DbParameter.Precision/Scale with 'new': set them through the concrete type.
+            ArgumentNullException.ThrowIfNull(parameter);
+            var oleDbParameter = (OleDbParameter)parameter;
+            oleDbParameter.Precision = precision;
+            oleDbParameter.Scale = scale;
         }
     }
 }

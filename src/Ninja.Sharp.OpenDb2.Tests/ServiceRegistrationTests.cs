@@ -16,46 +16,69 @@ namespace Ninja.Sharp.OpenDb2.Tests
 {
     public class ServiceRegistrationTests
     {
-        private readonly Mock<IServiceCollection> _servicesMock;
-        private readonly Mock<IConfiguration> _configurationMock;
-        private const string TestConnectionString = "TestConnectionString";
+        private const string TestConnectionString = "Provider=IBMDADB2;Database=TESTDB;Hostname=localhost;Port=50000;";
 
-        public ServiceRegistrationTests()
+        // IBM.Data.Db2 validates the format when the connection is created, so Linux resolution tests need its own syntax.
+        private const string LinuxConnectionString = "Server=localhost:50000;Database=TESTDB;";
+        private readonly IConfiguration _configuration = new Mock<IConfiguration>().Object;
+
+        private static IEnvironmentDetector Detector(OSPlatform platform)
         {
-            _servicesMock = new Mock<IServiceCollection>();
-            _configurationMock = new Mock<IConfiguration>();
+            var mock = new Mock<IEnvironmentDetector>();
+            mock.Setup(e => e.GetCurrentOSPlatform()).Returns(platform);
+            return mock.Object;
+        }
+
+        private static void AssertScopedFactory<TService>(IServiceCollection services)
+        {
+            var descriptor = Assert.Single(services, sd => sd.ServiceType == typeof(TService));
+            Assert.Equal(ServiceLifetime.Scoped, descriptor.Lifetime);
+            Assert.NotNull(descriptor.ImplementationFactory);
+        }
+
+        // ---- AddDb2Services --------------------------------------------------------------
+
+        [Fact]
+        public void AddDb2Services_Should_Register_Windows_Connection_On_Windows()
+        {
+            var services = new ServiceCollection();
+
+            services.AddDb2Services(TestConnectionString, _configuration, Detector(OSPlatform.Windows));
+
+            AssertScopedFactory<IWinDb2Connection>(services);
+            AssertScopedFactory<IDb2Connection>(services);
+            Assert.DoesNotContain(services, sd => sd.ServiceType == typeof(ILnxDb2Connection));
         }
 
         [Fact]
-        public void AddDb2Services_Should_Register_WinDb2Connection_On_Windows()
+        public void AddDb2Services_Should_Register_Linux_Connection_On_Linux()
         {
-            // Arrange
-            var environmentDetectorMock = new Mock<IEnvironmentDetector>();
-            environmentDetectorMock.Setup(e => e.GetCurrentOSPlatform()).Returns(OSPlatform.Windows);
+            var services = new ServiceCollection();
 
-            // Act
-            _servicesMock.Object.AddDb2Services(TestConnectionString, _configurationMock.Object, environmentDetectorMock.Object);
+            services.AddDb2Services(TestConnectionString, _configuration, Detector(OSPlatform.Linux));
 
-            // Assert
-            _servicesMock.Verify(s => s.Add(It.Is<ServiceDescriptor>(sd =>
-                sd.ServiceType == typeof(IWinDb2Connection) &&
-                sd.ImplementationFactory != null)), Times.Once);
+            AssertScopedFactory<ILnxDb2Connection>(services);
+            AssertScopedFactory<IDb2Connection>(services);
+            Assert.DoesNotContain(services, sd => sd.ServiceType == typeof(IWinDb2Connection));
         }
 
         [Fact]
-        public void AddDb2Services_Should_Register_LnxDb2Connection_On_Linux()
+        public void AddDb2Services_Should_Throw_NotSupportedException_On_OSX()
         {
-            // Arrange
-            var environmentDetectorMock = new Mock<IEnvironmentDetector>();
-            environmentDetectorMock.Setup(e => e.GetCurrentOSPlatform()).Returns(OSPlatform.Linux);
+            var services = new ServiceCollection();
 
-            // Act
-            _servicesMock.Object.AddDb2Services(TestConnectionString, _configurationMock.Object, environmentDetectorMock.Object);
+            var ex = Assert.Throws<NotSupportedException>(() =>
+                services.AddDb2Services(TestConnectionString, _configuration, Detector(OSPlatform.OSX)));
 
-            // Assert
-            _servicesMock.Verify(s => s.Add(It.Is<ServiceDescriptor>(sd =>
-                sd.ServiceType == typeof(ILnxDb2Connection) &&
-                sd.ImplementationFactory != null)), Times.Once);
+            Assert.Contains("macOS", ex.Message);
+            Assert.Empty(services);
+        }
+
+        [Fact]
+        public void AddDb2Services_Should_Throw_NotSupportedException_On_Unknown_Platform()
+        {
+            Assert.Throws<NotSupportedException>(() =>
+                new ServiceCollection().AddDb2Services(TestConnectionString, _configuration, Detector(OSPlatform.Create("Other"))));
         }
 
         [Fact]
@@ -64,7 +87,14 @@ namespace Ninja.Sharp.OpenDb2.Tests
             IServiceCollection? services = null;
 
             Assert.Throws<ArgumentNullException>(() =>
-                services!.AddDb2Services(TestConnectionString, _configurationMock.Object));
+                services!.AddDb2Services(TestConnectionString, _configuration));
+        }
+
+        [Fact]
+        public void AddDb2Services_Should_Throw_ArgumentNullException_When_EnvironmentDetector_Is_Null()
+        {
+            Assert.Throws<ArgumentNullException>(() =>
+                new ServiceCollection().AddDb2Services(TestConnectionString, _configuration, null!));
         }
 
         [Theory]
@@ -74,7 +104,65 @@ namespace Ninja.Sharp.OpenDb2.Tests
         public void AddDb2Services_Should_Throw_ArgumentException_When_ConnectionString_Is_Invalid(string? connectionString)
         {
             Assert.ThrowsAny<ArgumentException>(() =>
-                _servicesMock.Object.AddDb2Services(connectionString!, _configurationMock.Object));
+                new ServiceCollection().AddDb2Services(connectionString!, _configuration));
+        }
+
+        [Fact]
+        public void AddDb2Services_Should_Return_Same_ServiceCollection()
+        {
+            var services = new ServiceCollection();
+
+            var result = services.AddDb2Services(TestConnectionString, _configuration, Detector(OSPlatform.Windows));
+
+            Assert.Same(services, result);
+        }
+
+        [Fact]
+        public void AddDb2Services_Should_Accept_Null_Configuration()
+        {
+            var services = new ServiceCollection();
+
+            services.AddDb2Services(TestConnectionString, null, Detector(OSPlatform.Linux));
+
+            AssertScopedFactory<IDb2Connection>(services);
+        }
+
+        [Fact]
+        public void AddDb2Services_Called_Twice_Should_Not_Register_Duplicates()
+        {
+            var services = new ServiceCollection();
+
+            services.AddDb2Services(TestConnectionString, _configuration, Detector(OSPlatform.Windows));
+            services.AddDb2Services(TestConnectionString, _configuration, Detector(OSPlatform.Windows));
+
+            AssertScopedFactory<IWinDb2Connection>(services);
+            AssertScopedFactory<IDb2Connection>(services);
+        }
+
+        // ---- AddWinDb2Services / AddLnxDb2Services ---------------------------------------
+
+        [Fact]
+        public void AddWinDb2Services_Should_Register_Windows_Connection()
+        {
+            var services = new ServiceCollection();
+
+            var result = services.AddWinDb2Services(TestConnectionString, _configuration);
+
+            Assert.Same(services, result);
+            AssertScopedFactory<IWinDb2Connection>(services);
+            AssertScopedFactory<IDb2Connection>(services);
+        }
+
+        [Fact]
+        public void AddLnxDb2Services_Should_Register_Linux_Connection()
+        {
+            var services = new ServiceCollection();
+
+            var result = services.AddLnxDb2Services(TestConnectionString, _configuration);
+
+            Assert.Same(services, result);
+            AssertScopedFactory<ILnxDb2Connection>(services);
+            AssertScopedFactory<IDb2Connection>(services);
         }
 
         [Fact]
@@ -83,7 +171,16 @@ namespace Ninja.Sharp.OpenDb2.Tests
             IServiceCollection? services = null;
 
             Assert.Throws<ArgumentNullException>(() =>
-                services!.AddWinDb2Services(TestConnectionString, _configurationMock.Object));
+                services!.AddWinDb2Services(TestConnectionString, _configuration));
+        }
+
+        [Fact]
+        public void AddLnxDb2Services_Should_Throw_ArgumentNullException_When_Services_Is_Null()
+        {
+            IServiceCollection? services = null;
+
+            Assert.Throws<ArgumentNullException>(() =>
+                services!.AddLnxDb2Services(TestConnectionString, _configuration));
         }
 
         [Theory]
@@ -93,28 +190,7 @@ namespace Ninja.Sharp.OpenDb2.Tests
         public void AddWinDb2Services_Should_Throw_ArgumentException_When_ConnectionString_Is_Invalid(string? connectionString)
         {
             Assert.ThrowsAny<ArgumentException>(() =>
-                _servicesMock.Object.AddWinDb2Services(connectionString!, _configurationMock.Object));
-        }
-
-        [WindowsOnlyFact]
-        public void AddWinDb2Services_Should_Register_WinDb2Connection()
-        {
-            // Act
-            _servicesMock.Object.AddWinDb2Services(TestConnectionString, _configurationMock.Object);
-
-            // Assert
-            _servicesMock.Verify(s => s.Add(It.Is<ServiceDescriptor>(sd =>
-                sd.ServiceType == typeof(IWinDb2Connection) &&
-                sd.ImplementationFactory != null)), Times.Once);
-        }
-
-        [Fact]
-        public void AddLnxDb2Services_Should_Throw_ArgumentNullException_When_Services_Is_Null()
-        {
-            IServiceCollection? services = null;
-
-            Assert.Throws<ArgumentNullException>(() =>
-                services!.AddLnxDb2Services(TestConnectionString, _configurationMock.Object));
+                new ServiceCollection().AddWinDb2Services(connectionString!, _configuration));
         }
 
         [Theory]
@@ -124,152 +200,151 @@ namespace Ninja.Sharp.OpenDb2.Tests
         public void AddLnxDb2Services_Should_Throw_ArgumentException_When_ConnectionString_Is_Invalid(string? connectionString)
         {
             Assert.ThrowsAny<ArgumentException>(() =>
-                _servicesMock.Object.AddLnxDb2Services(connectionString!, _configurationMock.Object));
+                new ServiceCollection().AddLnxDb2Services(connectionString!, _configuration));
         }
 
-        [LinuxOnlyFact]
-        public void AddLnxDb2Services_Should_Register_LnxDb2Connection()
+        // ---- Configuration-based registration --------------------------------------------
+
+        private static IConfiguration Configuration(params (string Name, string? Value)[] connectionStrings)
+            => new ConfigurationBuilder()
+                .AddInMemoryCollection(connectionStrings.Select(cs => new KeyValuePair<string, string?>($"ConnectionStrings:{cs.Name}", cs.Value)))
+                .Build();
+
+        private static string? RegisteredConnectionString<TService>(IServiceCollection services)
+            where TService : class
         {
-            // Act
-            _servicesMock.Object.AddLnxDb2Services(TestConnectionString, _configurationMock.Object);
-
-            // Assert
-            _servicesMock.Verify(s => s.Add(It.Is<ServiceDescriptor>(sd =>
-                sd.ServiceType == typeof(ILnxDb2Connection) &&
-                sd.ImplementationFactory != null)), Times.Once);
-        }
-
-        [Fact]
-        public void AddDb2Services_Should_Return_Same_ServiceCollection()
-        {
-            var environmentDetectorMock = new Mock<IEnvironmentDetector>();
-            environmentDetectorMock.Setup(e => e.GetCurrentOSPlatform()).Returns(OSPlatform.Windows);
-
-            var result = _servicesMock.Object.AddDb2Services(TestConnectionString, _configurationMock.Object, environmentDetectorMock.Object);
-
-            Assert.Same(_servicesMock.Object, result);
-        }
-
-        [Fact]
-        public void AddDb2Services_Should_Register_LnxDb2Connection_On_OSX()
-        {
-            var environmentDetectorMock = new Mock<IEnvironmentDetector>();
-            environmentDetectorMock.Setup(e => e.GetCurrentOSPlatform()).Returns(OSPlatform.OSX);
-
-            _servicesMock.Object.AddDb2Services(TestConnectionString, _configurationMock.Object, environmentDetectorMock.Object);
-
-            _servicesMock.Verify(s => s.Add(It.Is<ServiceDescriptor>(sd =>
-                sd.ServiceType == typeof(ILnxDb2Connection) &&
-                sd.ImplementationFactory != null)), Times.Once);
-        }
-
-        [Fact]
-        public void AddDb2Services_Should_Throw_NotSupportedException_On_Unknown_Platform()
-        {
-            var environmentDetectorMock = new Mock<IEnvironmentDetector>();
-            environmentDetectorMock.Setup(e => e.GetCurrentOSPlatform()).Returns(OSPlatform.Create("Other"));
-
-            Assert.Throws<NotSupportedException>(() =>
-                _servicesMock.Object.AddDb2Services(TestConnectionString, _configurationMock.Object, environmentDetectorMock.Object));
-        }
-
-        [Fact]
-        public void AddDb2Services_Should_Throw_ArgumentNullException_When_EnvironmentDetector_Is_Null()
-        {
-            Assert.Throws<ArgumentNullException>(() =>
-                _servicesMock.Object.AddDb2Services(TestConnectionString, _configurationMock.Object, null!));
+            // The factory captures the connection string: resolve it on the right OS and read it back.
+            using var provider = services.BuildServiceProvider();
+            using var scope = provider.CreateScope();
+            var connection = (IDb2Connection)scope.ServiceProvider.GetRequiredService<TService>();
+            return connection.GetDbConnection().ConnectionString;
         }
 
         [WindowsOnlyFact]
-        public void AddWinDb2Services_Should_Return_Same_ServiceCollection()
+        public void AddDb2Services_From_Configuration_Should_Use_Default_Connection_String_Name()
         {
-            var result = _servicesMock.Object.AddWinDb2Services(TestConnectionString, _configurationMock.Object);
+            var services = new ServiceCollection().AddDb2Services(Configuration(("Db2", TestConnectionString)));
 
-            Assert.Same(_servicesMock.Object, result);
-        }
-
-        [LinuxOnlyFact]
-        public void AddLnxDb2Services_Should_Return_Same_ServiceCollection()
-        {
-            var result = _servicesMock.Object.AddLnxDb2Services(TestConnectionString, _configurationMock.Object);
-
-            Assert.Same(_servicesMock.Object, result);
-        }
-
-        [Fact]
-        public void AddDb2Services_Should_Register_IDb2Connection_On_Windows()
-        {
-            var environmentDetectorMock = new Mock<IEnvironmentDetector>();
-            environmentDetectorMock.Setup(e => e.GetCurrentOSPlatform()).Returns(OSPlatform.Windows);
-
-            _servicesMock.Object.AddDb2Services(TestConnectionString, _configurationMock.Object, environmentDetectorMock.Object);
-
-            _servicesMock.Verify(s => s.Add(It.Is<ServiceDescriptor>(sd =>
-                sd.ServiceType == typeof(IDb2Connection) &&
-                sd.ImplementationFactory != null)), Times.Once);
-        }
-
-        [Fact]
-        public void AddDb2Services_Should_Register_IDb2Connection_On_Linux()
-        {
-            var environmentDetectorMock = new Mock<IEnvironmentDetector>();
-            environmentDetectorMock.Setup(e => e.GetCurrentOSPlatform()).Returns(OSPlatform.Linux);
-
-            _servicesMock.Object.AddDb2Services(TestConnectionString, _configurationMock.Object, environmentDetectorMock.Object);
-
-            _servicesMock.Verify(s => s.Add(It.Is<ServiceDescriptor>(sd =>
-                sd.ServiceType == typeof(IDb2Connection) &&
-                sd.ImplementationFactory != null)), Times.Once);
-        }
-
-        [Fact]
-        public void AddDb2Services_Should_Register_IDb2Connection_On_OSX()
-        {
-            var environmentDetectorMock = new Mock<IEnvironmentDetector>();
-            environmentDetectorMock.Setup(e => e.GetCurrentOSPlatform()).Returns(OSPlatform.OSX);
-
-            _servicesMock.Object.AddDb2Services(TestConnectionString, _configurationMock.Object, environmentDetectorMock.Object);
-
-            _servicesMock.Verify(s => s.Add(It.Is<ServiceDescriptor>(sd =>
-                sd.ServiceType == typeof(IDb2Connection) &&
-                sd.ImplementationFactory != null)), Times.Once);
+            AssertScopedFactory<IWinDb2Connection>(services);
+            Assert.Equal(TestConnectionString, RegisteredConnectionString<IWinDb2Connection>(services));
         }
 
         [WindowsOnlyFact]
-        public void AddWinDb2Services_Should_Register_IDb2Connection()
+        public void AddWinDb2Services_From_Configuration_Should_Use_Named_Connection_String()
         {
-            _servicesMock.Object.AddWinDb2Services(TestConnectionString, _configurationMock.Object);
+            const string reporting = "Provider=IBMDADB2;Database=REPORTS;";
+            var configuration = Configuration(("Db2", TestConnectionString), ("Reporting", reporting));
 
-            _servicesMock.Verify(s => s.Add(It.Is<ServiceDescriptor>(sd =>
-                sd.ServiceType == typeof(IDb2Connection) &&
-                sd.ImplementationFactory != null)), Times.Once);
+            var services = new ServiceCollection().AddWinDb2Services(configuration, "Reporting");
+
+            Assert.Equal(reporting, RegisteredConnectionString<IWinDb2Connection>(services));
         }
 
-        [LinuxOnlyFact]
-        public void AddLnxDb2Services_Should_Register_IDb2Connection()
+        [Fact]
+        public void Configuration_Overloads_Should_Register_Without_Resolving()
         {
-            _servicesMock.Object.AddLnxDb2Services(TestConnectionString, _configurationMock.Object);
+            var configuration = Configuration(("Db2", TestConnectionString));
 
-            _servicesMock.Verify(s => s.Add(It.Is<ServiceDescriptor>(sd =>
-                sd.ServiceType == typeof(IDb2Connection) &&
-                sd.ImplementationFactory != null)), Times.Once);
+            AssertScopedFactory<IWinDb2Connection>(new ServiceCollection().AddWinDb2Services(configuration));
+            AssertScopedFactory<ILnxDb2Connection>(new ServiceCollection().AddLnxDb2Services(configuration));
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("   ")]
+        public void Configuration_Overloads_Should_Throw_InvalidOperationException_When_Connection_String_Is_Missing_Or_Empty(string? value)
+        {
+            var configuration = value is null ? Configuration() : Configuration(("Db2", value));
+
+            var exception = Assert.Throws<InvalidOperationException>(() => new ServiceCollection().AddDb2Services(configuration));
+            Assert.Contains("ConnectionStrings:Db2", exception.Message, StringComparison.Ordinal);
+            Assert.Throws<InvalidOperationException>(() => new ServiceCollection().AddWinDb2Services(configuration));
+            Assert.Throws<InvalidOperationException>(() => new ServiceCollection().AddLnxDb2Services(configuration));
+        }
+
+        [Fact]
+        public void Configuration_Overloads_Should_Validate_Arguments()
+        {
+            var configuration = Configuration(("Db2", TestConnectionString));
+
+            Assert.Throws<ArgumentNullException>(() => ((IServiceCollection)null!).AddDb2Services(configuration));
+            Assert.Throws<ArgumentNullException>(() => new ServiceCollection().AddDb2Services((IConfiguration)null!));
+            Assert.Throws<ArgumentNullException>(() => new ServiceCollection().AddWinDb2Services((IConfiguration)null!));
+            Assert.Throws<ArgumentNullException>(() => new ServiceCollection().AddLnxDb2Services((IConfiguration)null!));
+            Assert.ThrowsAny<ArgumentException>(() => new ServiceCollection().AddDb2Services(configuration, " "));
+        }
+
+        // ---- Resolution ------------------------------------------------------------------
+
+        [WindowsOnlyFact]
+        public void Resolved_IDb2Connection_Should_Be_Same_Instance_As_IWinDb2Connection_Within_Scope()
+        {
+            using var provider = new ServiceCollection()
+                .AddWinDb2Services(TestConnectionString)
+                .BuildServiceProvider();
+
+            using var scope = provider.CreateScope();
+            var winConnection = scope.ServiceProvider.GetRequiredService<IWinDb2Connection>();
+            var connection = scope.ServiceProvider.GetRequiredService<IDb2Connection>();
+
+            Assert.Same(winConnection, connection);
         }
 
         [WindowsOnlyFact]
-        public void WinDb2Connection_Should_Implement_IDb2Connection()
+        public void Resolved_Connections_Should_Differ_Across_Scopes()
         {
-            // Arrange
-            var environmentDetectorMock = new Mock<IEnvironmentDetector>();
-            environmentDetectorMock.Setup(e => e.GetCurrentOSPlatform()).Returns(OSPlatform.Windows);
+            using var provider = new ServiceCollection()
+                .AddWinDb2Services(TestConnectionString)
+                .BuildServiceProvider();
 
-            // Act
-            _servicesMock.Object.AddDb2Services(TestConnectionString, _configurationMock.Object, environmentDetectorMock.Object);
+            using var scope1 = provider.CreateScope();
+            using var scope2 = provider.CreateScope();
 
-            // Assert - both IWinDb2Connection and IDb2Connection are registered
-            _servicesMock.Verify(s => s.Add(It.Is<ServiceDescriptor>(sd =>
-                sd.ServiceType == typeof(IWinDb2Connection))), Times.Once);
-            _servicesMock.Verify(s => s.Add(It.Is<ServiceDescriptor>(sd =>
-                sd.ServiceType == typeof(IDb2Connection))), Times.Once);
+            Assert.NotSame(
+                scope1.ServiceProvider.GetRequiredService<IDb2Connection>(),
+                scope2.ServiceProvider.GetRequiredService<IDb2Connection>());
+        }
+
+        [WindowsOnlyFact]
+        public void Resolving_Linux_Connection_On_Windows_Should_Throw_PlatformNotSupportedException()
+        {
+            using var provider = new ServiceCollection()
+                .AddLnxDb2Services(TestConnectionString)
+                .BuildServiceProvider();
+
+            using var scope = provider.CreateScope();
+
+            Assert.Throws<PlatformNotSupportedException>(() =>
+                scope.ServiceProvider.GetRequiredService<ILnxDb2Connection>());
+        }
+
+        [LinuxOnlyFact]
+        public void Resolving_Windows_Connection_On_Linux_Should_Throw_PlatformNotSupportedException()
+        {
+            using var provider = new ServiceCollection()
+                .AddWinDb2Services(TestConnectionString)
+                .BuildServiceProvider();
+
+            using var scope = provider.CreateScope();
+
+            Assert.Throws<PlatformNotSupportedException>(() =>
+                scope.ServiceProvider.GetRequiredService<IWinDb2Connection>());
+        }
+
+        [LinuxOnlyFact]
+        public void Resolved_IDb2Connection_Should_Be_Same_Instance_As_ILnxDb2Connection_Within_Scope()
+        {
+            using var provider = new ServiceCollection()
+                .AddDb2Services(Configuration(("Db2", LinuxConnectionString)))
+                .BuildServiceProvider();
+
+            using var scope1 = provider.CreateScope();
+            using var scope2 = provider.CreateScope();
+            var lnxConnection = scope1.ServiceProvider.GetRequiredService<ILnxDb2Connection>();
+
+            Assert.Same(lnxConnection, scope1.ServiceProvider.GetRequiredService<IDb2Connection>());
+            Assert.NotSame(lnxConnection, scope2.ServiceProvider.GetRequiredService<IDb2Connection>());
         }
     }
 }

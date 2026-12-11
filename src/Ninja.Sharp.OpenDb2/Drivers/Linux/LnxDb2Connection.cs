@@ -9,80 +9,47 @@ using System.Data;
 namespace OpenDb2.Drivers.Linux
 {
     /// <summary>
-    /// Linux and macOS DB2 connection implementation backed by <see cref="DB2Connection"/> (IBM.Data.Db2).
-    /// Registered as a scoped service via <c>AddLnxDb2Services</c> or <c>AddDb2Services</c> on Linux/macOS.
+    /// Linux DB2 connection implementation backed by <see cref="DB2Connection"/> (IBM.Data.Db2).
+    /// Registered as a scoped service via <c>AddLnxDb2Services</c> or <c>AddDb2Services</c> on Linux.
     /// </summary>
     /// <param name="connectionString">The IBM DB2 connection string used to connect to the DB2 instance.</param>
-    public class LnxDb2Connection(string connectionString) : ILnxDb2Connection
+    public class LnxDb2Connection(string connectionString)
+        : Db2ConnectionBase<DB2Connection, DB2Command, DB2Transaction>(new DB2Connection(connectionString)), ILnxDb2Connection
     {
-        private readonly DB2Connection _connection = new(connectionString);
-        private bool _disposed;
-
-        /// <inheritdoc />
-        public async Task Open(CancellationToken cancellationToken = default)
-        {
-            ObjectDisposedException.ThrowIf(_disposed, this);
-            await _connection.OpenAsync(cancellationToken);
-        }
-
-        /// <inheritdoc />
-        public async Task Close()
-        {
-            ObjectDisposedException.ThrowIf(_disposed, this);
-            await _connection.CloseAsync();
-        }
-
         /// <inheritdoc />
         public ILnxDb2Transaction BeginTransaction()
-        {
-            ObjectDisposedException.ThrowIf(_disposed, this);
-            return new LnxDb2Transaction(_connection.BeginTransaction());
-        }
+            => new LnxDb2Transaction(BeginProviderTransaction());
 
         /// <inheritdoc />
         public ILnxDb2Command CreateCommand(string commandText, CommandType commandType)
-        {
-            ObjectDisposedException.ThrowIf(_disposed, this);
-            var command = _connection.CreateCommand();
-
-            command.CommandText = commandText;
-            command.CommandType = commandType;
-
-            return new LnxDb2Command(command);
-        }
+            => new LnxDb2Command(CreateProviderCommand(commandText, commandType));
 
         /// <inheritdoc />
         public ILnxDb2Command CreateCommand(string commandText, CommandType commandType, IDb2Transaction transaction)
-        {
-            ObjectDisposedException.ThrowIf(_disposed, this);
-            var command = _connection.CreateCommand();
-
-            command.CommandText = commandText;
-            command.CommandType = commandType;
-            command.Transaction = transaction.Transaction as DB2Transaction
-                ?? throw new InvalidOperationException($"Expected a DB2Transaction but got {transaction.Transaction.GetType().Name}.");
-
-            return new LnxDb2Command(command);
-        }
+            => new LnxDb2Command(CreateProviderCommand(commandText, commandType, transaction));
 
         /// <inheritdoc />
-        IDb2Transaction IDb2Connection.BeginTransaction() => BeginTransaction();
+        /// <summary>
+        /// Begins a new transaction with the specified isolation level. The connection must be open.
+        /// </summary>
+        /// <param name="isolationLevel">The isolation level of the transaction.</param>
+        /// <returns>The new transaction.</returns>
+        /// <exception cref="ObjectDisposedException">Thrown when the connection has been disposed.</exception>
+        public ILnxDb2Transaction BeginTransaction(IsolationLevel isolationLevel)
+            => new LnxDb2Transaction(BeginProviderTransaction(isolationLevel));
 
         /// <inheritdoc />
-        IDb2Command IDb2Connection.CreateCommand(string commandText, CommandType commandType) => CreateCommand(commandText, commandType);
+        protected override IDb2Transaction BeginTransactionCore() => BeginTransaction();
 
         /// <inheritdoc />
-        IDb2Command IDb2Connection.CreateCommand(string commandText, CommandType commandType, IDb2Transaction transaction) => CreateCommand(commandText, commandType, transaction);
+        protected override IDb2Transaction BeginTransactionCore(IsolationLevel isolationLevel) => BeginTransaction(isolationLevel);
 
         /// <inheritdoc />
-        public void Dispose()
-        {
-            if (_disposed) return;
-            _disposed = true;
-            if (_connection.State != ConnectionState.Closed)
-                _connection.Close();
-            _connection.Dispose();
-            GC.SuppressFinalize(this);
-        }
+        protected override IDb2Command CreateCommandCore(string commandText, CommandType commandType)
+            => CreateCommand(commandText, commandType);
+
+        /// <inheritdoc />
+        protected override IDb2Command CreateCommandCore(string commandText, CommandType commandType, IDb2Transaction transaction)
+            => CreateCommand(commandText, commandType, transaction);
     }
 }

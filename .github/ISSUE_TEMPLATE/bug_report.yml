@@ -1,0 +1,57 @@
+name: Bug report
+description: Something does not work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a problem. Please check the [README](https://github.com/thesharpninjas/Ninja.Sharp.OpenDb2#readme) first,
+        in particular the notes on Db2 Connect licensing (`SQL1598N`) and on parameter order with OleDb.
+        Remove passwords and other secrets from connection strings and logs before posting.
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: What happened, and what did you expect to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: A minimal code sample is the fastest way to a fix.
+      render: csharp
+    validations:
+      required: true
+  - type: textarea
+    id: error
+    attributes:
+      label: Exception and stack trace
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Ninja.Sharp.OpenDb2 version
+      placeholder: "1.4.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [Windows, Linux, Other]
+    validations:
+      required: true
+  - type: input
+    id: dotnet
+    attributes:
+      label: .NET version
+      placeholder: "net10.0"
+    validations:
+      required: true
+  - type: input
+    id: driver
+    attributes:
+      label: Db2 driver and server
+      description: IBM driver package version (Linux) or OLE DB provider (Windows), and Db2 server version and platform.
+      placeholder: "Net.IBM.Data.Db2-lnx 8.0.0.200, Db2 for z/OS 13"
