@@ -146,7 +146,8 @@ namespace Ninja.Sharp.OpenDb2.Tests.Fakes
 
         protected override DbDataReader ExecuteDbDataReader(CommandBehavior behavior)
         {
-            var table = new DataTable();
+            // The reader keeps its own reference to the rows: disposing the table does not invalidate it.
+            using var table = new DataTable();
             table.Columns.Add("VALUE", typeof(object));
             if (ScalarResult is not null)
                 table.Rows.Add(ScalarResult);
