@@ -3,7 +3,9 @@
 All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows [Semantic Versioning](https://semver.org/).
 
-## [1.4.0] - Unreleased
+## [Unreleased]
+
+## [1.4.0] - 2026-12-11
 
 ### Added
 - `ExecuteScalar()` and `ExecuteScalar<T>()` extension methods: first column of the first row, converted to `T` (invariant culture, `default` for SQL `NULL`, `DateOnly`/`TimeOnly` for Db2 dates and times).
